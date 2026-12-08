@@ -58,11 +58,7 @@ Te invito el postre"></textarea>
 </main>
 <script>
   const F = ['para','de','wa','pregunta','planes','nos'];
-  const DEF_PLANES = 'Un café
-Pizza
-Helado
-Unos vinos
-Ver el atardecer';
+  const DEF_PLANES = 'Un café\nPizza\nHelado\nUnos vinos\nVer el atardecer';
   const saved = JSON.parse(localStorage.getItem('cita-creador') || '{}');
   F.forEach(k => { const el = document.getElementById(k); el.value = saved[k] ?? (k === 'planes' ? DEF_PLANES : ''); el.addEventListener('input', render); });
   function render(){
