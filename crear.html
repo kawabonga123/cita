@@ -41,9 +41,13 @@
   <label for="wa">Tu WhatsApp <small>(con código de país, sin + ni espacios)</small></label>
   <input id="wa" inputmode="numeric" placeholder="5493541123456">
   <label for="pregunta">Pregunta <small>(opcional)</small></label>
-  <input id="pregunta" placeholder="¿Salís conmigo?">
+  <input id="pregunta" placeholder="¿Querés salir conmigo?">
   <label for="planes">Planes <small>(uno por línea, con emoji si querés)</small></label>
   <textarea id="planes"></textarea>
+  <label for="nos">Lo que dice el botón No <small>(opcional, una por línea; si no, van las de siempre)</small></label>
+  <textarea id="nos" placeholder="¿Segura?
+Mirá que lloro
+Te invito el postre"></textarea>
 
   <div class="out" id="out"></div>
   <div class="btns">
@@ -53,13 +57,13 @@
   </div>
 </main>
 <script>
-  const F = ['para','de','wa','pregunta','planes'];
+  const F = ['para','de','wa','pregunta','planes','nos'];
   const DEF_PLANES = '☕ Un café\n🍕 Pizza\n🍦 Helado\n🍷 Unos vinos\n🌅 Ver el atardecer';
   const saved = JSON.parse(localStorage.getItem('cita-creador') || '{}');
   F.forEach(k => { const el = document.getElementById(k); el.value = saved[k] ?? (k === 'planes' ? DEF_PLANES : ''); el.addEventListener('input', render); });
   function render(){
     const v = Object.fromEntries(F.map(k => [k, document.getElementById(k).value.trim()]));
-    localStorage.setItem('cita-creador', JSON.stringify({ ...v, para: '' }));
+    localStorage.setItem('cita-creador', JSON.stringify({ ...v, para: '', nos: '' }));
     const p = new URLSearchParams();
     if (v.para) p.set('para', v.para);
     if (v.de) p.set('de', v.de);
@@ -67,6 +71,9 @@
     if (v.pregunta) p.set('pregunta', v.pregunta);
     const pl = v.planes.split('\n').map(s => s.trim()).filter(Boolean).join('|');
     if (pl && v.planes !== DEF_PLANES) p.set('planes', pl);
+    const ns = v.nos.split('
+').map(s => s.trim()).filter(Boolean).join('|');
+    if (ns) p.set('nos', ns);
     const url = new URL('./', location.href).href + (p.toString() ? '?' + p : '');
     document.getElementById('out').textContent = url;
     document.getElementById('try').href = url;
