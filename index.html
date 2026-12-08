@@ -153,7 +153,7 @@
   /* ticket que se imprime y se da vuelta */
   .tk{margin-top:12px;display:grid;perspective:900px;cursor:pointer}
   .tk.print{animation:print 1s steps(12) both}
-  @keyframes print{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -20% 0)}}
+  @keyframes print{from{clip-path:inset(-40px -30px 100% -30px)}to{clip-path:inset(-40px -30px -30% -30px)}}
   .tk.crumple{animation:crumple .55s ease-in forwards}
   @keyframes crumple{to{transform:scale(.1) rotate(200deg);opacity:0;filter:blur(2px)}}
   .ticket{grid-area:1/1;background:var(--cream);border-radius:22px;padding:18px 20px 12px;text-align:left;position:relative;
