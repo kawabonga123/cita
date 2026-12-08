@@ -161,7 +161,7 @@
 
 <script>
 (() => {
-  const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const q = new URLSearchParams(location.search);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
@@ -553,11 +553,12 @@
     if (s.n === 'esquina') { corner.classList.add('up'); await wait(220); corner.classList.remove('up'); }
     b.el.style.opacity = '0';
     b.peek = s.peek;
-    const pk = document.createElement('div'); pk.className = 'gno'; pk.textContent = 'o'; pk.style.fontSize = '22px';
-    const base = `translate(${s.peek[0] - 7}px,${s.peek[1] - 12}px)`;
+    const pk = document.createElement('div'); pk.className = 'gno'; pk.textContent = 'No'; pk.style.fontSize = '26px';
     play.append(pk); b.pk = pk;
-    pk.animate([{ transform: base + ' rotate(0)' }, { transform: base + ' rotate(-25deg) translateY(-6px)' }, { transform: base + ' rotate(0)' }], { duration: 900, iterations: Infinity });
+    const base = `translate(${Math.max(4, Math.min(PW() - pk.offsetWidth - 4, s.peek[0] - pk.offsetWidth/2))}px,${s.peek[1] - 14}px)`;
+    pk.animate([{ transform: base + ' rotate(-10deg) scale(.9)' }, { transform: base + ' rotate(-28deg) translateY(-8px) scale(1.05)' }, { transform: base + ' rotate(-10deg) scale(.9)' }], { duration: 800, iterations: Infinity });
     b.hidden = true;
+    clearTimeout(b.hintT); b.hintT = setTimeout(() => { if (b.hidden && !b.dead) comment('psst, acá', s.peek[0] - 40, s.peek[1] - 46, { ms: 1400 }); }, 3500);
   }
   async function encontrado(b){
     b.hidden = false; b.pk?.remove(); b.el.style.opacity = '1'; stopAnims(b.el);
