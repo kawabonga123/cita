@@ -19,7 +19,7 @@
     --ease-spring:cubic-bezier(.34,1.56,.64,1);
   }
   *{box-sizing:border-box;margin:0}
-  html,body{height:100%}
+  html,body{height:100%;overflow-x:clip}
   body{
     background:var(--bg); color:var(--ink);
     font:500 17px/1.4 "DM Sans",system-ui,sans-serif;
@@ -47,7 +47,7 @@
   #sky.night .st{opacity:.85;animation:tw 2.2s ease-in-out infinite alternate}
   @keyframes tw{to{opacity:.15;transform:scale(.6)}}
 
-  .stage{position:relative;z-index:2;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  .stage{position:relative;z-index:2;min-height:100dvh;overflow-x:clip;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:clamp(6px,2vh,18px);padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
 
   /* muñequito */
@@ -170,7 +170,7 @@
   .ticket .stamp{position:absolute;right:16px;top:-14px;background:var(--tomato);color:#fff;font:600 italic 15px "Fraunces",serif;
     padding:6px 12px;border-radius:8px;transform:rotate(6deg)}
   .tk.print .stamp{animation:slam .5s 1s var(--ease-spring) both}
-  @keyframes slam{from{transform:scale(4) rotate(-20deg);opacity:0}to{transform:rotate(6deg);opacity:1}}
+  @keyframes slam{from{transform:scale(2.2) rotate(-20deg);opacity:0}to{transform:rotate(6deg);opacity:1}}
   .barcode{display:flex;gap:2px;height:18px;margin-top:8px;opacity:.75}
   .barcode i{background:var(--ink);display:block;flex:none}
   .hint{font-size:13px;color:var(--soft);margin-top:6px;text-align:center}
