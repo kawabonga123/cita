@@ -51,7 +51,8 @@
   .opt{display:inline-flex;align-items:center;gap:8px;font-size:30px;font-weight:600;line-height:calc(var(--lh)*2);position:relative}
   .bx{width:28px;height:28px;flex:none;overflow:visible}
   .bx path{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
-  #o-si{z-index:4;background:var(--paper);box-shadow:0 0 0 6px var(--paper)}
+  #o-si{z-index:4}
+  #o-si.tapa{background:var(--paper);box-shadow:0 0 0 6px var(--paper)}
   .list .opt{display:flex;font-size:26px;line-height:var(--lh);padding:0 0 var(--lh);width:100%}
   .list .opt .doodle{width:40px;height:40px;margin-left:6px;overflow:visible}
   .doodle path{fill:none;stroke:var(--red);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -294,11 +295,11 @@
     atrasDelSi: async (el, px, py) => {
       const si = $('#o-si'); if (!si.closest('.scr.on')) return NEG_FX.vaYVuelve(el, px, py);
       const t = rel(si.getBoundingClientRect()), h = homeRect(el), tx = t.cx - h.cx, ty = t.cy - h.cy;
-      el.style.zIndex = 1;
+      el.style.zIndex = 1; si.classList.add('tapa');
       await A(el, [{ transform: 'none' }, { transform: `translate(${tx}px,${ty}px) scale(.8)` }], 500, { ease: 'ease-in' });
       await A(el, [{ transform: `translate(${tx}px,${ty}px) scale(.8)` }, { transform: `translate(${tx + t.w/2}px,${ty - 6}px) scale(.8) rotate(14deg)`, offset: .4 }, { transform: `translate(${tx + t.w/2}px,${ty - 6}px) scale(.8) rotate(14deg)`, offset: .7 }, { transform: `translate(${tx}px,${ty}px) scale(.8)` }], 1500);
       await A(el, [{ transform: `translate(${tx}px,${ty}px) scale(.8)` }, { transform: 'none' }], 600, { ease: 'ease-out' });
-      el.style.zIndex = '';
+      el.style.zIndex = ''; si.classList.remove('tapa');
     },
     // se va por el borde de la hoja y se asoma
     alBorde: async (el, px) => {
