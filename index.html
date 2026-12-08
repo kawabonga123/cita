@@ -291,6 +291,7 @@
     b.className = 'chip'; b.textContent = p; b.onclick = () => choosePlan(b);
     plans.append(b);
   });
+  if (C.planes.length % 2) plans.lastElementChild.style.gridColumn = '1/-1';
   const sur = document.createElement('button');
   sur.className = 'chip wide'; sur.textContent = '🎲 Sorprendeme';
   plans.append(sur);
