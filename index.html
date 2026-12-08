@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#fff3e6">
+<title>Tengo una pregunta</title>
+<meta property="og:title" content="Tengo una pregunta para vos">
+<meta property="og:description" content="Abrilo. Son 20 segundos, prometido.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff3e6; --ink:#211a17; --soft:#7a6a62; --tomato:#ff5a3c; --tomato-d:#e0412a;
+    --blush:#ffb3a7; --cream:#fffaf4; --line:#ead9c8; --wa:#1faa59;
+    --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:500 17px/1.4 "DM Sans",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  }
+  /* grano sutil para que no quede plano */
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .35 0 0 0 0 .25 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  .stage{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:clamp(6px,2vh,18px);padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+
+  .buddy{width:clamp(120px,24vh,190px);aspect-ratio:200/180;position:relative;flex:none}
+  .buddy svg{width:100%;height:100%;overflow:visible}
+  .body-grp{transform-origin:100px 172px;animation:breathe 3.2s ease-in-out infinite}
+  @keyframes breathe{50%{transform:scale(1.03,.97)}}
+  .buddy.jump .body-grp{animation:jump .55s var(--ease-spring) 3}
+  @keyframes jump{0%{transform:none}40%{transform:translateY(-28px) scale(.96,1.06)}80%{transform:translateY(0) scale(1.08,.92)}100%{transform:none}}
+  .buddy.shake .body-grp{animation:shake .35s ease-in-out}
+  @keyframes shake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+  .eye-open{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+  .eye-closed,.zz{display:none}
+  .buddy.asleep .eye-open{display:none}
+  .buddy.asleep .eye-closed,.buddy.asleep .zz{display:block}
+  .zz text{font:700 18px "DM Sans";fill:var(--soft);animation:zz 2.4s infinite}
+  .zz text:nth-child(2){animation-delay:.8s}
+  @keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(14px,-26px)}}
+  #mouth{transition:d .3s ease}
+  .tear{opacity:0;transition:opacity .3s}
+  .buddy.cry .tear{opacity:1;animation:drip 1.2s ease-in infinite}
+  @keyframes drip{0%{transform:translateY(0)}100%{transform:translateY(22px);opacity:0}}
+  .heart-eye{display:none}
+  .buddy.love .eye-open{display:none}
+  .buddy.love .heart-eye{display:block;transform-box:fill-box;transform-origin:center;animation:pulse .6s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.18)}}
+
+  .scenes{display:grid;width:min(440px,100%)}
+  .scene{grid-area:1/1;text-align:center;opacity:0;visibility:hidden;transform:translateY(18px);
+    transition:opacity .35s ease, transform .5s var(--ease-spring), visibility 0s .35s}
+  .scene.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+
+  h1{font:600 clamp(32px,9vw,46px)/1.02 "Fraunces",Georgia,serif;letter-spacing:-.02em;text-wrap:balance}
+  h1 em{font-style:italic;font-weight:500;color:var(--tomato)}
+  .sub{color:var(--soft);margin-top:10px;min-height:1.4em;text-wrap:balance}
+
+  .btn{appearance:none;border:0;cursor:pointer;font:700 18px "DM Sans",sans-serif;border-radius:999px;
+    padding:16px 30px;transition:transform .35s var(--ease-spring),background .2s,box-shadow .2s;user-select:none}
+  .btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+  .btn-main{background:var(--tomato);color:#fff;box-shadow:0 6px 0 var(--tomato-d)}
+  .btn-main:active{transform:translateY(4px);box-shadow:0 2px 0 var(--tomato-d)}
+  .btn-ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+  .cta-row{margin-top:26px;display:flex;justify-content:center;align-items:center;gap:14px;min-height:96px}
+  #yes{transform:scale(var(--grow,1));transform-origin:center}
+  #yes:active{transform:scale(var(--grow,1)) translateY(4px)}
+  #no.loose{position:fixed;z-index:20;transition:left .45s var(--ease-spring),top .45s var(--ease-spring),transform .3s;white-space:nowrap}
+  #no.convert{background:var(--tomato);color:#fff;box-shadow:0 6px 0 var(--tomato-d)}
+
+  .chips{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chip{appearance:none;border:0;cursor:pointer;background:var(--cream);color:var(--ink);
+    font:600 16px "DM Sans",sans-serif;border-radius:18px;padding:15px 12px;
+    box-shadow:inset 0 0 0 2px var(--line);transition:transform .3s var(--ease-spring),box-shadow .2s,background .2s}
+  .chip:active{transform:scale(.95)}
+  .chip.sel,.chip.flash{background:var(--ink);color:var(--cream);box-shadow:none}
+  .chip.wide{grid-column:1/-1;background:transparent;box-shadow:inset 0 0 0 2px var(--ink)}
+  .days{grid-template-columns:repeat(4,1fr);gap:8px}
+  .days .chip{padding:12px 4px;font-size:15px;line-height:1.15}
+  .days .chip b{display:block;font-size:20px}
+  .moments{grid-template-columns:repeat(3,1fr);margin-top:10px;gap:8px}
+  #confirm{margin-top:20px;width:100%}
+  #confirm:disabled{background:#d9cabb;box-shadow:0 6px 0 #c4b3a2;cursor:not-allowed}
+
+  .ticket{margin-top:20px;background:var(--cream);border-radius:22px;padding:22px 22px 18px;text-align:left;position:relative;
+    box-shadow:0 18px 40px -24px rgba(60,30,20,.45);transform:rotate(-1.5deg)}
+  .ticket::before,.ticket::after{content:"";position:absolute;top:62%;width:22px;height:22px;border-radius:50%;background:var(--bg)}
+  .ticket::before{left:-11px}.ticket::after{right:-11px}
+  .ticket .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:2px dashed var(--line)}
+  .ticket .row:last-child{border:0}
+  .ticket .k{color:var(--soft)}
+  .ticket .v{font-weight:700;text-align:right}
+  .ticket .stamp{position:absolute;right:16px;top:-14px;background:var(--tomato);color:#fff;font:600 italic 15px "Fraunces",serif;
+    padding:6px 12px;border-radius:8px;transform:rotate(6deg)}
+  #wa{margin-top:24px;width:100%;background:var(--wa);box-shadow:0 6px 0 #168546;color:#fff}
+  .link{display:inline-block;margin-top:14px;color:var(--soft);font-size:15px;background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:inherit}
+
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="buddy asleep" id="buddy" aria-hidden="true">
+    <svg viewBox="0 0 200 180">
+      <g class="body-grp">
+        <path d="M100 18C152 18 182 58 182 106C182 152 146 174 100 174C54 174 18 152 18 106C18 58 48 18 100 18Z" fill="var(--tomato)"/>
+        <path d="M60 44C70 34 86 28 100 28" stroke="#fff" stroke-opacity=".35" stroke-width="8" stroke-linecap="round" fill="none"/>
+        <ellipse cx="58" cy="122" rx="13" ry="8" fill="var(--blush)" opacity=".85"/>
+        <ellipse cx="142" cy="122" rx="13" ry="8" fill="var(--blush)" opacity=".85"/>
+        <g class="eye-open">
+          <circle cx="75" cy="96" r="15" fill="#fff"/><circle class="pupil" cx="75" cy="96" r="7.5" fill="var(--ink)"/>
+          <circle cx="125" cy="96" r="15" fill="#fff"/><circle class="pupil" cx="125" cy="96" r="7.5" fill="var(--ink)"/>
+        </g>
+        <g class="eye-closed" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" fill="none">
+          <path d="M63 98Q75 106 87 98"/><path d="M113 98Q125 106 137 98"/>
+        </g>
+        <g class="heart-eye" fill="#fff">
+          <path d="M75 108l-13-13a8 8 0 0 1 13-9a8 8 0 0 1 13 9z"/>
+          <path d="M125 108l-13-13a8 8 0 0 1 13-9a8 8 0 0 1 13 9z"/>
+        </g>
+        <path class="tear" d="M66 112q-5 8 0 11q5-3 0-11z" fill="#9fd8ff"/>
+        <path id="mouth" d="M88 132Q100 136 112 132" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" fill="none"/>
+      </g>
+      <g class="zz"><text x="150" y="40">z</text><text x="166" y="22">z</text></g>
+    </svg>
+  </div>
+
+  <div class="scenes">
+    <section class="scene on" id="s-hola">
+      <h1 id="hola-title">Tengo una <em>pregunta.</em></h1>
+      <p class="sub">Son 20 segundos. Prometido.</p>
+      <div class="cta-row"><button class="btn btn-main" id="open">Despertalo y abrí</button></div>
+    </section>
+
+    <section class="scene" id="s-pregunta">
+      <h1 id="question">¿Salís <em>conmigo?</em></h1>
+      <p class="sub" id="nag">&nbsp;</p>
+      <div class="cta-row">
+        <button class="btn btn-main" id="yes">Sí</button>
+        <button class="btn btn-ghost" id="no">No</button>
+      </div>
+    </section>
+
+    <section class="scene" id="s-plan">
+      <h1>¡Sabía! <em>¿Qué hacemos?</em></h1>
+      <div class="chips" id="plans"></div>
+    </section>
+
+    <section class="scene" id="s-cuando">
+      <h1>¿Cuándo <em>te viene?</em></h1>
+      <div class="chips days" id="days"></div>
+      <div class="chips moments" id="moments"></div>
+      <button class="btn btn-main" id="confirm" disabled>Elegí día y horario</button>
+    </section>
+
+    <section class="scene" id="s-ticket">
+      <h1>Hecho. <em>Es una cita.</em></h1>
+      <div class="ticket">
+        <span class="stamp">confirmada</span>
+        <div class="row"><span class="k">Con</span><span class="v" id="t-con"></span></div>
+        <div class="row"><span class="k">Plan</span><span class="v" id="t-plan"></span></div>
+        <div class="row"><span class="k">Día</span><span class="v" id="t-dia"></span></div>
+        <div class="row"><span class="k">Momento</span><span class="v" id="t-hora"></span></div>
+      </div>
+      <a class="btn" id="wa" target="_blank" rel="noopener">Mandar la respuesta</a>
+      <button class="link" id="redo">Cambiar algo</button>
+    </section>
+  </div>
+</main>
+<canvas id="fx"></canvas>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const q = new URLSearchParams(location.search);
+  const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const C = {
+    para: (q.get('para') || '').trim().slice(0, 30),
+    de: (q.get('de') || '').trim().slice(0, 30),
+    wa: (q.get('wa') || '').replace(/\D/g, ''),
+    pregunta: (q.get('pregunta') || '').trim().slice(0, 60),
+    planes: (q.get('planes') || '☕ Un café|🍕 Pizza|🍦 Helado|🍷 Unos vinos|🌅 Ver el atardecer')
+              .split('|').map(s => s.trim()).filter(Boolean).slice(0, 7),
+  };
+
+  // Textos con nombre
+  if (C.para) {
+    $('#hola-title').innerHTML = `${esc(C.para)}, tengo una <em>pregunta.</em>`;
+    document.title = `${C.para}, tengo una pregunta`;
+  }
+  if (C.pregunta) $('#question').innerHTML = `<em>${esc(C.pregunta)}</em>`;
+  $('#t-con').textContent = C.de || 'Yo 🙋';
+  $('#wa').textContent = C.de ? `Avisale a ${C.de} por WhatsApp` : 'Mandar la respuesta por WhatsApp';
+
+  const go = id => document.querySelectorAll('.scene').forEach(s => s.classList.toggle('on', s.id === id));
+  const buddy = $('#buddy'), mouth = $('#mouth');
+  const MOUTH = {
+    calm:'M88 132Q100 136 112 132', happy:'M82 126Q100 146 118 126', sad1:'M86 136Q100 128 114 136',
+    sad2:'M84 140Q100 124 116 140', yay:'M80 122Q100 156 120 122Z', wow:'M94 132Q100 124 106 132Q100 142 94 132Z'
+  };
+  function mood(m){
+    mouth.setAttribute('d', MOUTH[m]);
+    const filled = m === 'yay' || m === 'wow';
+    mouth.setAttribute('fill', filled ? 'var(--ink)' : 'none');
+    buddy.classList.toggle('cry', m === 'sad2');
+  }
+  function bounce(cls){ buddy.classList.remove(cls); void buddy.offsetWidth; buddy.classList.add(cls); }
+  buddy.addEventListener('animationend', e => { if (e.target.classList.contains('body-grp')) buddy.classList.remove('shake','jump'); });
+
+  // Ojos que siguen el dedo o el mouse
+  const pupils = [...document.querySelectorAll('.pupil')];
+  function look(x, y){
+    const r = buddy.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height*.53;
+    const a = Math.atan2(y - cy, x - cx), d = Math.min(1, Math.hypot(x-cx, y-cy) / 300);
+    pupils.forEach(p => p.setAttribute('transform', `translate(${Math.cos(a)*6*d} ${Math.sin(a)*6*d})`));
+  }
+  addEventListener('pointermove', e => look(e.clientX, e.clientY));
+  addEventListener('pointerdown', e => look(e.clientX, e.clientY));
+
+  // 1. Despertar
+  $('#open').addEventListener('click', () => {
+    buddy.classList.remove('asleep'); mood('wow'); bounce('jump');
+    setTimeout(() => { mood('happy'); go('s-pregunta'); }, 650);
+  });
+
+  // 2. El botón No que se escapa
+  const yes = $('#yes'), no = $('#no'), nag = $('#nag');
+  const NO_TXT = ['¿Segura?','Pensalo bien','Te invito el postre','Ese botón está roto','Mirá la carita…','Último intento','Bueno, ya fue'];
+  const NAGS = ['','El de al lado es más lindo','Incluye charla buena','Y no hablo de cripto, juro','Me va a tocar llorar','Se me acaban las ideas','Ok, cambio de estrategia'];
+  const MOODS = ['calm','sad1','sad1','sad1','sad2','sad2','sad2'];
+  let tries = 0, lastDodge = 0;
+  const overlap = (x, y, w, h, b, pad = 24) => x < b.right + pad && x + w > b.left - pad && y < b.bottom + pad && y + h > b.top - pad;
+  function dodge(e){
+    if (tries >= NO_TXT.length) return;
+    if (e) e.preventDefault();
+    if (Date.now() - lastDodge < 250) return;
+    lastDodge = Date.now();
+    tries++;
+    const r = no.getBoundingClientRect(), yr = yes.getBoundingClientRect();
+    if (!no.classList.contains('loose')) {
+      no.style.left = r.left + 'px'; no.style.top = r.top + 'px';
+      no.classList.add('loose'); void no.offsetWidth;
+    }
+    no.textContent = NO_TXT[tries-1];
+    const w = Math.max(r.width, 190), h = r.height, m = 14;
+    let x, y, g = 0;
+    do {
+      x = m + Math.random() * Math.max(1, innerWidth - w - 2*m);
+      y = m + Math.random() * Math.max(1, innerHeight - h - 2*m);
+    } while (++g < 40 && (overlap(x, y, w, h, yr) || Math.hypot(x - r.left, y - r.top) < 140));
+    no.style.left = x + 'px'; no.style.top = y + 'px';
+    yes.style.setProperty('--grow', Math.min(1 + tries * .11, 1.75));
+    nag.textContent = NAGS[tries-1] || ' ';
+    mood(MOODS[tries-1]); bounce('shake');
+    navigator.vibrate?.(18);
+    if (tries === NO_TXT.length) {
+      setTimeout(() => { no.textContent = 'Sí también 🙈'; no.classList.add('convert'); nag.textContent = 'Ahora los dos dicen que sí'; mood('happy'); }, 700);
+    }
+  }
+  no.addEventListener('pointerdown', dodge);
+  no.addEventListener('mouseenter', e => { if (matchMedia('(hover:hover)').matches) dodge(e); });
+  no.addEventListener('click', e => { if (tries >= NO_TXT.length) sayYes(); else dodge(e); });
+  yes.addEventListener('click', sayYes);
+
+  function sayYes(){
+    no.style.visibility = 'hidden';
+    buddy.classList.add('love'); mood('yay'); bounce('jump');
+    nag.textContent = '¡¡SÍ!!';
+    confetti(); navigator.vibrate?.([30,40,30]);
+    setTimeout(() => { go('s-plan'); }, 1200);
+  }
+
+  // 3. Plan
+  const pick = { plan:'', dia:'', hora:'' };
+  const plans = $('#plans');
+  C.planes.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = p; b.onclick = () => choosePlan(b);
+    plans.append(b);
+  });
+  const sur = document.createElement('button');
+  sur.className = 'chip wide'; sur.textContent = '🎲 Sorprendeme';
+  plans.append(sur);
+  let spinning = false;
+  function choosePlan(b){
+    if (spinning) return;
+    plans.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c === b));
+    pick.plan = b.textContent;
+    buddy.classList.remove('love'); mood('happy'); bounce('jump');
+    setTimeout(() => go('s-cuando'), 450);
+  }
+  sur.onclick = () => {
+    if (spinning) return; spinning = true;
+    const opts = [...plans.querySelectorAll('.chip:not(.wide)')];
+    let i = 0, delay = 60;
+    const end = 14 + Math.floor(Math.random() * opts.length);
+    (function step(){
+      opts.forEach(o => o.classList.remove('flash'));
+      opts[i % opts.length].classList.add('flash');
+      if (i++ < end) { delay *= 1.12; setTimeout(step, delay); }
+      else { const w = opts[(i-1) % opts.length]; w.classList.remove('flash'); spinning = false; choosePlan(w); }
+    })();
+  };
+
+  // 4. Cuándo
+  const days = $('#days'), moments = $('#moments'), confirmBtn = $('#confirm');
+  const now = new Date();
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(now); d.setDate(now.getDate() + i);
+    const wd = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : d.toLocaleDateString('es-AR', { weekday:'short' }).replace('.', '');
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.innerHTML = `${wd}<b>${d.getDate()}</b>`;
+    b.dataset.v = i < 2 ? `${wd} ${d.getDate()}/${d.getMonth()+1}` : d.toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'numeric' });
+    b.onclick = () => { sel(days, b); pick.dia = b.dataset.v; check(); };
+    days.append(b);
+  }
+  ['🌤️ Mediodía','🌇 Tarde','🌙 Noche'].forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = t;
+    b.onclick = () => { sel(moments, b); pick.hora = t.split(' ').slice(1).join(' '); check(); };
+    moments.append(b);
+  });
+  function sel(group, b){ group.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', c === b)); }
+  function check(){
+    const ok = pick.dia && pick.hora;
+    confirmBtn.disabled = !ok;
+    confirmBtn.textContent = ok ? 'Confirmar la cita' : (pick.dia ? 'Falta el horario' : 'Elegí día y horario');
+    if (ok) { mood('happy'); bounce('jump'); }
+  }
+  confirmBtn.onclick = () => {
+    $('#t-plan').textContent = pick.plan;
+    $('#t-dia').textContent = pick.dia;
+    $('#t-hora').textContent = pick.hora;
+    const nombre = C.para ? ` — ${C.para}` : '';
+    const msg = `¡Sí! 🙌 Salgo con vos.\nPlan: ${pick.plan}\nDía: ${pick.dia}, a la ${pick.hora.toLowerCase()}${nombre}`;
+    $('#wa').href = `https://wa.me/${C.wa}?text=${encodeURIComponent(msg)}`;
+    buddy.classList.add('love'); mood('yay'); bounce('jump'); confetti();
+    go('s-ticket');
+  };
+  $('#redo').onclick = () => { buddy.classList.remove('love'); mood('happy'); go('s-plan'); };
+
+  // Confeti de corazones y papelitos
+  const cv = $('#fx'), cx = cv.getContext('2d');
+  let parts = [], raf = 0;
+  function confetti(){
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const dpr = devicePixelRatio || 1;
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr,0,0,dpr,0,0);
+    const r = buddy.getBoundingClientRect(), ox = r.left + r.width/2, oy = r.top + r.height/2;
+    const cols = ['#ff5a3c','#ffb3a7','#211a17','#ffd166','#fff'];
+    for (let i = 0; i < 150; i++) {
+      const a = -Math.PI/2 + (Math.random() - .5) * 2.2, s = 7 + Math.random() * 9;
+      parts.push({ x:ox, y:oy, vx:Math.cos(a)*s, vy:Math.sin(a)*s, r:Math.random()*6.28, vr:(Math.random()-.5)*.3,
+        size:6 + Math.random()*8, c:cols[i % cols.length], heart:Math.random() < .35, life:0 });
+    }
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function heart(s){ cx.beginPath(); cx.moveTo(0, s*.3); cx.bezierCurveTo(-s, -s*.4, -s*.4, -s*1.1, 0, -s*.45); cx.bezierCurveTo(s*.4, -s*1.1, s, -s*.4, 0, s*.3); cx.fill(); }
+  function tick(){
+    cx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.life < 200 && p.y < innerHeight + 40);
+    for (const p of parts) {
+      p.life++; p.vy += .28; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c;
+      if (p.heart) heart(p.size); else cx.fillRect(-p.size/2, -p.size/4, p.size, p.size/2);
+      cx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(tick) : 0;
+    if (!raf) cx.clearRect(0, 0, innerWidth, innerHeight);
+  }
+})();
+</script>
+</body>
+</html>
