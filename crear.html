@@ -71,8 +71,7 @@ Te invito el postre"></textarea>
     if (v.pregunta) p.set('pregunta', v.pregunta);
     const pl = v.planes.split('\n').map(s => s.trim()).filter(Boolean).join('|');
     if (pl && v.planes !== DEF_PLANES) p.set('planes', pl);
-    const ns = v.nos.split('
-').map(s => s.trim()).filter(Boolean).join('|');
+    const ns = v.nos.split('\n').map(s => s.trim()).filter(Boolean).join('|');
     if (ns) p.set('nos', ns);
     const url = new URL('./', location.href).href + (p.toString() ? '?' + p : '');
     document.getElementById('out').textContent = url;
