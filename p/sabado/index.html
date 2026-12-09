@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#18171c">
+<title>Tu agenda del sábado</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 34C4 22 6 8 14 8c4 0 6 4 6 6 0-2 2-6 6-6 8 0 10 14-6 26z' fill='none' stroke='%23d62f2f' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta property="og:title" content="Te dejaron la agenda del sábado">
+<meta property="og:description" content="Ya está casi toda escrita. Faltan tus respuestas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#fbfcfd; --line:#cfdcec; --margin:#ec9a9a; --ink:#1f3b9a; --red:#d62f2f; --pencil:#8b8d93; --desk:#18171c;
+    --lh:34px; --ml:52px; --cover:#7a2230;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--desk)}
+  body{font:400 22px/var(--lh) "Shantell Sans",system-ui,sans-serif;color:var(--ink);
+    -webkit-font-smoothing:antialiased;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+  button:focus-visible{outline:2px dashed var(--red);outline-offset:4px}
+  input{font:inherit;color:var(--ink);background:none;border:0;outline:0;user-select:text;-webkit-user-select:text}
+
+  .page{position:fixed;top:0;bottom:0;left:50%;width:min(440px,100vw);transform:translateX(-50%);overflow:hidden;background:var(--paper);box-shadow:0 0 60px rgba(0,0,0,.5)}
+  .rings{position:absolute;left:0;right:0;top:0;height:44px;display:flex;justify-content:space-around;padding:0 18px;z-index:6;pointer-events:none}
+  .rings i{width:12px;height:30px;border-radius:7px;background:linear-gradient(90deg,#9aa0aa,#e8eaee 45%,#7d828c);margin-top:-8px;box-shadow:0 14px 0 -3px var(--desk)}
+
+  /* la hoja corre hacia abajo a medida que se escribe */
+  .sheet{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .sheet::-webkit-scrollbar{display:none}
+  .doc{position:relative;min-height:100%;padding:40px 18px 75vh calc(var(--ml) + 12px);
+    background:
+      linear-gradient(90deg,transparent calc(var(--ml) - 1px),var(--margin) calc(var(--ml) - 1px),var(--margin) calc(var(--ml) + 1px),transparent calc(var(--ml) + 1px)),
+      repeating-linear-gradient(180deg,transparent 0,transparent calc(var(--lh) - 1px),var(--line) calc(var(--lh) - 1px),var(--line) var(--lh)) 0 40px/100% 100% no-repeat,
+      var(--paper)}
+  .part{position:relative;display:none;padding-top:var(--lh)}
+  .part.on{display:block}
+  .hr{position:absolute;left:calc(-1 * var(--ml) - 12px);width:var(--ml);top:calc(var(--lh) + 4px);text-align:right;font-size:13px;line-height:18px;color:var(--pencil);padding-right:6px}
+
+  .w{display:block;clip-path:inset(-14px 100% -14px -14px)}
+  .w.done{clip-path:none}
+  .big{font-weight:600;font-size:38px;line-height:calc(var(--lh)*2);letter-spacing:-.01em}
+  .mid{font-weight:600;font-size:27px;line-height:var(--lh);padding:calc(var(--lh)/2) 0}
+  .red{color:var(--red)}
+  .pencil{color:var(--pencil);font-size:17px}
+  .small{font-size:16px;line-height:var(--lh)}
+
+  /* encabezado de agenda */
+  .date{display:flex;align-items:flex-end;gap:12px;height:calc(var(--lh)*3);padding-bottom:4px}
+  .date b{font-size:76px;line-height:.9;font-weight:800;color:var(--red)}
+  .date span{display:flex;flex-direction:column;line-height:26px;font-size:22px;font-weight:600}
+  .date small{font-size:15px;font-weight:400;color:var(--pencil);line-height:20px}
+
+  .opts{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  .opt{display:inline-flex;align-items:center;gap:8px;font-size:28px;font-weight:600;line-height:calc(var(--lh)*2);position:relative}
+  .bx{width:26px;height:26px;flex:none;overflow:visible}
+  .bx path{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+  .list .opt{display:flex;align-items:flex-start;font-size:23px;line-height:var(--lh);padding:0 0 var(--lh);width:100%}
+  .list .opt .bx{margin-top:4px}
+  .opts.col{flex-direction:column;align-items:flex-start;gap:0}
+  .opts.col .opt{line-height:calc(var(--lh)*1.5)}
+  .neg .wd{white-space:nowrap}
+  .list .opt .t{flex:0 1 auto}
+  .doodle{width:40px;height:40px;margin-left:6px;flex:none;overflow:visible}
+  .doodle path{fill:none;stroke:var(--red);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .acomp{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:19px;line-height:var(--lh);padding-left:34px;margin-top:calc(var(--lh) * -1)}
+  .acomp[hidden]{display:none}
+  .acomp button{font-weight:600}
+
+  .neg{display:inline-block;position:relative;z-index:3;will-change:transform}
+  .neg .l{display:inline-block;will-change:transform}
+
+  /* ¿cuánto? */
+  .scale{position:relative;height:calc(var(--lh)*2);touch-action:none;margin-right:6px}
+  .scale svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+  .scale .knob{position:absolute;top:calc(var(--lh) - 22px);left:0;width:44px;height:44px;margin-left:-22px;touch-action:none;cursor:grab}
+  .scale .knob svg{position:static}
+  .scale .lab{position:absolute;right:0;top:-6px;font-size:17px;color:var(--red);font-weight:600}
+
+  /* palabras */
+  .chips{display:flex;flex-wrap:wrap;gap:0 18px}
+  .chip{font-size:22px;font-weight:600;line-height:calc(var(--lh)*1.5)}
+  .own{display:flex;align-items:baseline;gap:8px;font-size:19px}
+  .own input{flex:1;min-width:0;font-size:22px;font-weight:600;border-bottom:2px dashed #b9c3d1;line-height:30px}
+  .own button{font-size:19px;color:var(--red);font-weight:600}
+
+  /* sobres */
+  .envs{display:grid;grid-template-columns:repeat(3,1fr);gap:34px 12px;padding:40px 4px 10px}
+  .env{position:relative;aspect-ratio:1.45/1;perspective:500px}
+  .env .body{position:absolute;inset:0;background:#fff;border:2px solid var(--ink);border-radius:3px;box-shadow:2px 3px 0 rgba(31,59,154,.15)}
+  .env .body::before,.env .body::after{content:"";position:absolute;bottom:-2px;width:60%;height:2px;background:var(--ink);transform-origin:0 0}
+  .env .body::before{left:-2px;transform:rotate(-31deg)}
+  .env .body::after{right:-2px;transform-origin:100% 0;transform:rotate(31deg)}
+  .env .flap{position:absolute;left:-2px;right:-2px;top:-2px;height:58%;transform-origin:50% 0;z-index:2}
+  .env .flap svg{width:100%;height:100%;overflow:visible}
+  .env .num{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:15px;line-height:18px;color:var(--pencil);z-index:3}
+  .env .card{position:absolute;left:12%;right:12%;top:12%;height:70%;background:#fffbe9;border:1.5px solid #e4d9a8;z-index:1;font-size:13px;line-height:15px;padding:4px;color:var(--ink)}
+  .qs{padding-top:6px}
+  .qs .q{font-size:19px;line-height:var(--lh);padding-left:26px;text-indent:-26px}
+
+  /* botón pintado con marcador */
+  .mk{display:block;width:100%;margin-top:var(--lh);padding:14px 18px;background:var(--ink);color:#fff;font-weight:800;font-size:21px;line-height:1.2;text-align:center;text-decoration:none;
+    border-radius:255px 18px 225px 18px/18px 225px 18px 255px;box-shadow:3px 4px 0 rgba(31,59,154,.25);transform:rotate(-.8deg);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+  .mk:active{transform:rotate(-.8deg) scale(.96)}
+  .mk[hidden]{display:none}
+  .lnk{display:inline-block;font-size:18px;color:var(--pencil);text-decoration:underline;text-underline-offset:4px}
+
+  .ami{font-size:64px;line-height:calc(var(--lh)*3);font-weight:800;color:var(--red);display:inline-block;transform:rotate(-6deg);transform-origin:0 60%}
+  .fine{font-size:15px;line-height:20px;color:var(--pencil);padding:6px 0 8px}
+  .sum{font-size:19px;line-height:var(--lh)}
+  .sum b{font-weight:600}
+
+  #ink{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible}
+  #ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .note-c{position:absolute;color:var(--red);font-weight:600;font-size:20px;line-height:1.2;white-space:nowrap;z-index:9;pointer-events:none}
+  .bit{position:absolute;z-index:20;pointer-events:none}
+  #sign{display:block;width:100%;height:calc(var(--lh)*2);touch-action:none;cursor:crosshair}
+
+  /* la tapa de la agenda */
+  #cover{position:absolute;inset:0;z-index:40;background:var(--desk);display:grid;place-items:center;perspective:1400px}
+  .book{position:relative;width:min(270px,70vw);aspect-ratio:.72;cursor:pointer;transform:rotate(-4deg);animation:breathe 3.2s ease-in-out infinite}
+  @keyframes breathe{50%{transform:rotate(-2.5deg) translateY(-6px)}}
+  .book .pages{position:absolute;inset:4px -6px -6px 6px;background:repeating-linear-gradient(90deg,#f4f1ea 0 2px,#e2ddd2 2px 3px);border-radius:3px 10px 10px 3px}
+  .book .lid{position:absolute;inset:0;padding-right:34px;border-radius:4px 12px 12px 4px;background:
+      radial-gradient(120% 90% at 30% 20%,rgba(255,255,255,.12),transparent 60%),
+      repeating-linear-gradient(45deg,rgba(0,0,0,.05) 0 2px,transparent 2px 5px),var(--cover);
+    box-shadow:0 30px 50px -20px rgba(0,0,0,.8),inset 6px 0 0 rgba(0,0,0,.25);transform-origin:0 50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#f3e6d8}
+  .book .label{background:#fbf7ee;color:var(--ink);padding:10px 16px 8px;transform:rotate(2deg);box-shadow:1px 2px 0 rgba(0,0,0,.25);text-align:center;min-width:64%}
+  .book .label b{display:block;font-size:30px;line-height:34px;font-weight:800}
+  .book .label span{display:block;font-size:17px;line-height:22px;color:var(--red);font-weight:600}
+  .book .band{position:absolute;top:0;bottom:0;right:26px;width:12px;background:linear-gradient(90deg,#141217,#35303a 50%,#141217);border-radius:3px;z-index:2}
+  .tap{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#8f8e99;font-size:17px}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="sheet" id="sheet">
+    <div class="doc" id="doc">
+      <svg id="ink" aria-hidden="true"></svg>
+
+      <section class="part on" id="p-fecha" style="padding-top:0">
+        <div class="date w"><b id="d-num">12</b><span><span id="d-dia">sábado</span><small id="d-mes">diciembre</small></span></div>
+        <span class="w pencil" id="d-hora"></span>
+      </section>
+
+      <section class="part" id="p-gusto">
+        <span class="hr">antes<br>de todo</span>
+        <span class="w" id="saludo">Primero lo primero:</span>
+        <span class="w big">¿Te gusto?</span>
+        <div class="opts col w">
+          <button class="opt" id="o-si"><svg class="bx" viewBox="0 0 28 28"><path d="M3 4.5L25 3.2M24.6 2.5L25.4 25M26 24.4L3.4 25.6M4 26.2L3 3.6"/></svg>Sí</button>
+          <button class="opt" id="o-poco"><svg class="bx" viewBox="0 0 28 28"><path d="M3.2 3L24.6 3.8M25.3 3.4L24.9 24.8M25.4 25.2L2.8 24.4M3.3 25.1L3.6 3.2"/></svg><span id="poco">Un poquito</span></button>
+          <span class="opt"><svg class="bx" viewBox="0 0 28 28"><path d="M2.6 3.4L25.2 4.1M24.8 3.2L24.2 25.3M25.1 25L3.2 24.6M3.6 25.4L3.4 2.8"/></svg><span class="neg" id="no-gusto" data-pos="Sí">No</span></span>
+        </div>
+        <span class="w pencil">(con la verdad, que esto queda en la agenda)</span>
+      </section>
+
+      <section class="part" id="p-cuanto">
+        <span class="w mid">¿Cuánto?</span>
+        <div class="scale w" id="scale">
+          <svg id="scale-svg"></svg>
+          <span class="lab" id="scale-lab"></span>
+          <div class="knob" id="knob"><svg viewBox="0 0 44 44" width="44" height="44"><path d="M22 36C6 24 8 10 16 10c4 0 6 4 6 6 0-2 2-6 6-6 8 0 10 14-6 26z" fill="#fff" stroke="#d62f2f" stroke-width="2.6" stroke-linejoin="round"/></svg></div>
+        </div>
+        <span class="w pencil" id="scale-hint">(arrastrá el corazón)</span>
+      </section>
+
+      <section class="part" id="p-palabras">
+        <span class="hr">mutuo</span>
+        <span class="w" id="suyas-line"></span>
+        <span class="w" id="mia-line"></span>
+        <span class="w mid">Ahora vos: tres para mí.</span>
+        <div class="chips w" id="chips"></div>
+        <label class="own w"><span class="pencil">otra:</span><input id="own" maxlength="18" autocomplete="off" enterkeyhint="done" placeholder=""><button id="own-ok" type="button">anotar</button></label>
+        <span class="w pencil" id="chips-hint">(marcá tres)</span>
+      </section>
+
+      <section class="part" id="p-cena">
+        <span class="hr">cena</span>
+        <span class="w mid">El sábado a la noche, ¿qué comemos?</span>
+        <div class="list" id="foods"></div>
+      </section>
+
+      <section class="part" id="p-sobres">
+        <span class="hr">sobre&shy;mesa</span>
+        <span class="w mid">Para la sobremesa, elegí tres sobres.</span>
+        <span class="w pencil">Adentro hay preguntas. Se contestan el sábado, en persona.</span>
+        <div class="envs w" id="envs"></div>
+        <div class="qs" id="qs"></div>
+      </section>
+
+      <section class="part" id="p-postre">
+        <span class="hr">postre</span>
+        <span class="w mid">¿Y de postre?</span>
+        <div class="list" id="postres"></div>
+        <div id="ami-wrap" style="display:none">
+          <span class="ami" id="ami">a mí</span>
+          <div class="fine" id="fine">abrazo y besito incluidos,<br>detalles a consultar con el organizador</div>
+          <div class="opts col" id="ami-opts" style="visibility:hidden">
+            <button class="opt" id="o-acepto"><svg class="bx" viewBox="0 0 28 28"><path d="M3 4.5L25 3.2M24.6 2.5L25.4 25M26 24.4L3.4 25.6M4 26.2L3 3.6"/></svg>Acepto</button>
+            <span class="opt"><svg class="bx" viewBox="0 0 28 28"><path d="M2.6 3.4L25.2 4.1M24.8 3.2L24.2 25.3M25.1 25L3.2 24.6M3.6 25.4L3.4 2.8"/></svg><span class="neg" data-pos="Acepto">Lo pienso</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="part" id="p-fin">
+        <span class="hr">listo</span>
+        <span class="w mid red">Quedó todo anotado.</span>
+        <div class="sum w" id="sum"></div>
+        <span class="w pencil">Firmá acá abajo con el dedo:</span>
+        <canvas id="sign" class="w"></canvas>
+        <a class="mk" id="wa" target="_blank" rel="noopener">Mandarle la agenda</a>
+        <span class="w" style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px">
+          <button class="lnk" id="redo">volver a empezar</button>
+          <span class="neg pencil" data-pos="ok, mando">No mandar</span>
+        </span>
+      </section>
+    </div>
+  </div>
+
+  <div id="cover">
+    <div class="book" id="book" role="button" tabindex="0" aria-label="Abrir la agenda">
+      <div class="pages"></div>
+      <div class="lid" id="lid"><div class="label"><b id="c-para">Agenda</b><span id="c-dia">del sábado</span></div></div>
+      <div class="band" id="band"></div>
+    </div>
+    <p class="tap">tocá la agenda</p>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const q = new URLSearchParams(location.search);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+  const noEmoji = s => s.replace(/[\p{Extended_Pictographic}️‍]/gu, '').trim();
+  const list = (k, def, n = 8, len = 40) => (q.get(k) || def).split('|').map(s => noEmoji(s).slice(0, len)).filter(Boolean).slice(0, n);
+
+  // ---------- lo que se personaliza por el link ----------
+  const C = {
+    para: (q.get('para') || '').trim().slice(0, 24),
+    de: (q.get('de') || '').trim().slice(0, 24),
+    wa: (q.get('wa') || '').replace(/\D/g, ''),
+    fecha: q.get('fecha') || '',
+    hora: (q.get('hora') || '').trim().slice(0, 60),
+    suyas: list('suyas', '', 3, 18),
+    palabra: (q.get('palabra') || '').trim().slice(0, 18),
+    comidas: list('comidas', 'Carne al horno con acompañamiento|Pastas caseras|Sushi|Pizza', 6),
+    acomp: list('acomp', 'Papas|Puré|Ensalada|Verduras al horno', 5, 20),
+    postres: list('postres', 'Helado|Flan con dulce de leche|Tiramisú|Chocolate', 5),
+    preguntas: list('preguntas', [
+      '¿Qué te hace reír aunque no quieras?',
+      '¿Cuál sería tu domingo perfecto, de punta a punta?',
+      'Si fueras un postre, ¿cuál serías?',
+      '¿Qué te gustaría animarte a hacer este año?',
+      '¿Qué superpoder inútil te gustaría tener?',
+      '¿Qué canción te pone en modo película?',
+      '¿Cuál es la cosa más linda que te dijeron?',
+      '¿De qué te reías de chica que todavía te da risa?',
+      '¿Qué te sale bien y nadie sabe?',
+    ].join('|'), 12, 90),
+    palabras: list('palabras', 'creativo|cariñoso|exigente|divertido|profundo|intenso|payaso|lindo|misterioso', 12, 18),
+  };
+
+  // la fecha: la que viene en el link o el próximo sábado
+  const target = (() => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(C.fecha);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); return d;
+  })();
+  const diaNom = target.toLocaleDateString('es-AR', { weekday: 'long' });
+  const mesNom = target.toLocaleDateString('es-AR', { month: 'long' });
+  const doy = Math.floor((target - new Date(target.getFullYear(), 0, 1)) / 864e5) + 1;
+  $('#d-num').textContent = target.getDate();
+  $('#d-dia').textContent = diaNom;
+  $('#d-mes').textContent = `${mesNom}, día ${doy}`;
+  $('#d-hora').textContent = C.hora || 'reservado todo el día';
+  $('#c-para').textContent = C.para ? 'Agenda de ' + C.para : 'Tu agenda';
+  $('#c-dia').textContent = `${diaNom} ${target.getDate()}`;
+  document.title = C.para ? `${C.para}, tu agenda del ${diaNom}` : `Tu agenda del ${diaNom}`;
+  if (C.para) $('#saludo').textContent = `${C.para}, primero lo primero:`;
+  if (C.suyas.length) $('#suyas-line').textContent = `Me dijiste que las tuyas son ${C.suyas.slice(0, -1).join(', ')}${C.suyas.length > 1 ? ' y ' : ''}${C.suyas.at(-1)}.`;
+  else $('#suyas-line').remove();
+  if (C.palabra) $('#mia-line').innerHTML = `Yo le sumo una: <b class="red" style="font-weight:800">${esc(C.palabra)}</b>.`;
+  else $('#mia-line').remove();
+  $('#wa').textContent = C.de ? `Mandarle la agenda a ${C.de}` : 'Mandar la agenda';
+
+  const page = $('#page'), sheet = $('#sheet'), doc = $('#doc'), ink = $('#ink');
+  const DR = () => doc.getBoundingClientRect();
+  const rel = r => { const p = DR(); return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height, cx: r.left - p.left + r.width/2, cy: r.top - p.top + r.height/2 }; };
+  const DW = () => doc.clientWidth;
+  const view = () => ({ top: sheet.scrollTop, bottom: sheet.scrollTop + sheet.clientHeight });
+  const A = (el, fr, dur, o = {}) => el.animate(fr, { duration: dur, fill: 'forwards', easing: o.ease || 'ease', delay: o.delay || 0 }).finished.catch(() => {});
+  const stopAnims = el => { el.getAnimations().forEach(a => a.cancel()); $$('.l', el).forEach(l => l.getAnimations().forEach(a => a.cancel())); };
+  const vib = p => navigator.vibrate?.(p);
+  const ans = { gusto: '', cuanto: '', palabras: [], cena: '', acomp: '', preguntas: [], postre: '' };
+
+  // ---------- trazos de birome ----------
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function draw(d, o = {}){
+    const { color = 'var(--ink)', width = 3, dur = 350, delay = 0, keep = true } = o;
+    const p = document.createElementNS(SVGNS, 'path');
+    p.setAttribute('d', d); p.setAttribute('pathLength', '1');
+    p.style.cssText = `stroke:${color};stroke-width:${width};stroke-dasharray:1;stroke-dashoffset:1`;
+    ink.append(p);
+    return p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay, fill: 'forwards', easing: 'ease-in-out' }).finished.catch(() => {}).then(() => { if (!keep) p.remove(); return p; });
+  }
+  const j = (n = 2) => rnd(-n, n);
+  const strikeEl = (el, o = {}) => Promise.all([...el.getClientRects()].map(cr => draw(strike(rel(cr)), o)));
+  const strike = r => `M${r.x - 6} ${r.y + r.h*.55 + j(3)} Q${r.cx} ${r.y + r.h*.45 + j(4)} ${r.x + r.w + 6} ${r.y + r.h*.5 + j(3)}`;
+  function scribble(r, n = 9){
+    let d = `M${r.x - 4} ${r.y + r.h*.5}`;
+    for (let i = 1; i <= n; i++) { const x = r.x + (i/n) * r.w + j(4), y = i % 2 ? r.y + r.h*.12 + j(3) : r.y + r.h*.88 + j(3); d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
+    return d;
+  }
+  function ellipse(r, pad = 10){
+    const rx = r.w/2 + pad, ry = r.h/2 + pad*.6, a0 = rnd(0, 6.28);
+    let d = '';
+    for (let t = 0; t <= 6.28 * 1.12; t += .14) { const k = 1 + j(.05); d += (d ? ' L' : 'M') + (r.cx + Math.cos(a0 + t) * rx * k).toFixed(1) + ' ' + (r.cy + Math.sin(a0 + t) * ry * k).toFixed(1); }
+    return d;
+  }
+  const check = r => `M${r.x + 4} ${r.y + r.h*.55} L${r.x + r.w*.42} ${r.y + r.h - 2} L${r.x + r.w + 12} ${r.y - 14}`;
+  const heartD = (x, y, s) => `M${x} ${y + s*.9} C${x - s*1.6} ${y} ${x - s*.9} ${y - s*1.1} ${x} ${y - s*.3} C${x + s*.9} ${y - s*1.1} ${x + s*1.6} ${y} ${x} ${y + s*.9}`;
+  const sweat = (r, n = 3) => { for (let i = 0; i < n; i++) draw(`M${r.x + r.w + 4 + i*6} ${r.y - 2 + i*4} q-3 6 0 8 q3-2 0-8`, { color: '#6aa9d8', width: 2, dur: 200, delay: i*110, keep: false }); };
+  const under = r => `M${r.x - 2} ${r.y + r.h - 6} Q${r.cx} ${r.y + r.h - 12} ${r.x + r.w + 4} ${r.y + r.h - 7}`;
+
+  function comment(t, x, y, o = {}){
+    const n = document.createElement('div'); n.className = 'note-c'; n.textContent = t;
+    if (o.size) n.style.fontSize = o.size + 'px';
+    doc.append(n);
+    const w = n.offsetWidth;
+    n.style.left = Math.max(8, Math.min(DW() - w - 8, x)) + 'px'; n.style.top = y + 'px';
+    n.style.transform = `rotate(${o.rot ?? rnd(-7, 5)}deg)`;
+    n.animate([{ clipPath: 'inset(-10px 100% -10px -10px)' }, { clipPath: 'inset(-10px -10px -10px -10px)' }], { duration: Math.max(240, t.length * 38), fill: 'forwards' });
+    if (o.stay) return n;
+    setTimeout(() => A(n, [{ opacity: 1 }, { opacity: 0 }], 400).then(() => n.remove()), o.ms || 1500);
+    return n;
+  }
+  async function writeIn(part){
+    for (const el of $$('.w', part)) {
+      if (el.classList.contains('done')) continue;
+      const len = (el.textContent || '').length;
+      await el.animate([{ clipPath: 'inset(-14px 100% -14px -14px)' }, { clipPath: 'inset(-14px -14px -14px -14px)' }], { duration: Math.min(650, Math.max(180, len * 18)), easing: 'linear', fill: 'forwards' }).finished.catch(() => {});
+      el.classList.add('done'); el.getAnimations().forEach(a => a.cancel());
+    }
+  }
+  function papelitos(x, y, n = 40){
+    const cols = ['#d62f2f', '#1f3b9a', '#f4c430', '#ffffff', '#ec9a9a'];
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('div'); b.className = 'bit';
+      b.style.cssText = `left:${x}px;top:${y}px;background:${cols[i % cols.length]};width:${rnd(6, 12)}px;height:${rnd(8, 16)}px`;
+      page.append(b);
+      const a = rnd(-Math.PI, 0), s = rnd(120, 300), dx = Math.cos(a) * s, dy = Math.sin(a) * s, spin = rnd(300, 900);
+      const fr = []; for (let k = 0; k <= 10; k++) { const t = k/10; fr.push({ transform: `translate(${dx*t + Math.sin(t*9 + i)*20}px,${dy*t + 700*t*t}px) rotate(${t * spin}deg) rotateX(${t*720}deg)` }); }
+      b.animate(fr, { duration: rnd(1500, 2300), easing: 'linear', fill: 'forwards' }).finished.then(() => b.remove());
+    }
+  }
+
+  // ---------- la hoja baja sola hasta lo que sigue ----------
+  function scrollTo(y, dur = 900){
+    const from = sheet.scrollTop, to = Math.max(0, Math.min(y, sheet.scrollHeight - sheet.clientHeight));
+    if (Math.abs(to - from) < 2) return Promise.resolve();
+    return new Promise(res => {
+      const t0 = performance.now();
+      const step = now => {
+        const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+        sheet.scrollTop = from + (to - from) * e;
+        t < 1 ? requestAnimationFrame(step) : res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  let current = 'p-fecha';
+  async function reveal(id, o = {}){
+    const part = $('#' + id);
+    part.classList.add('on'); current = id;
+    if (!o.noScroll) await scrollTo(part.offsetTop - (o.gap ?? 70), o.dur || 1000);
+    await writeIn(part);
+    return part;
+  }
+
+  // ---------- todo lo negativo se escapa ----------
+  const negs = new Set();
+  function negify(el){
+    el.innerHTML = el.textContent.split(' ').map(w => `<span class="wd">${[...w].map(c => `<span class="l">${esc(c)}</span>`).join('')}</span>`).join(' ');
+    el._runs = 0; negs.add(el);
+  }
+  const homeRect = el => rel(el.getBoundingClientRect());
+  const clampX = (x, w) => Math.max(4, Math.min(DW() - w - 4, x));
+  const clampY = (y, h) => { const v = view(); return Math.max(v.top + 50, Math.min(v.bottom - h - 10, y)); };
+
+  const NEG_FX = {
+    desarma: async (el) => {
+      await Promise.all($$('.l', el).map(l => A(l, [{ transform: 'none' }, { transform: `translate(${rnd(-130, 130)}px,${rnd(-120, 90)}px) rotate(${rnd(-260, 260)}deg) scale(${rnd(.6, 1.4)})`, offset: .35 }, { transform: `translate(${rnd(-130, 130)}px,${rnd(-120, 90)}px) rotate(${rnd(-260, 260)}deg)`, offset: .7 }, { transform: 'none' }], rnd(1300, 1700), { ease: 'cubic-bezier(.45,.05,.3,1.3)' })));
+    },
+    vaYVuelve: async (el, px, py) => {
+      const h = homeRect(el), dx0 = h.cx - px, dy0 = h.cy - py, m = Math.hypot(dx0, dy0) || 1;
+      const tx = clampX(h.x + dx0/m * 190, h.w) - h.x, ty = clampY(h.y + dy0/m * 150, h.h) - h.y;
+      await A(el, [{ transform: 'none' }, { transform: `translate(${tx*1.08}px,${ty*1.08}px) rotate(${tx > 0 ? 18 : -18}deg) scale(1.15,.85)`, offset: .25 }, { transform: `translate(${tx}px,${ty}px)`, offset: .4 }, { transform: `translate(${tx}px,${ty}px) rotate(-6deg)`, offset: .55 }, { transform: `translate(${tx*.5}px,${ty*.5 - 10}px) rotate(5deg)`, offset: .72 }, { transform: `translate(${tx*.2}px,${ty*.2}px) rotate(-4deg)`, offset: .86 }, { transform: 'none' }], 1900, { ease: 'ease-out' });
+    },
+    alBorde: async (el, px) => {
+      const h = homeRect(el), right = px < h.cx;
+      const tx = right ? DW() - h.x - h.w*.3 : -h.x - h.w*.7;
+      await A(el, [{ transform: 'none' }, { transform: `translateX(${tx*1.05}px)`, offset: .3 }, { transform: `translateX(${tx}px) rotate(${right ? -20 : 20}deg)`, offset: .45 }, { transform: `translateX(${tx}px) rotate(${right ? -20 : 20}deg)`, offset: .75 }, { transform: 'none' }], 2200, { ease: 'ease-in-out' });
+    },
+    margen: async (el) => {
+      const h = homeRect(el), tx = 52 - h.cx;
+      await A(el, [{ transform: 'none' }, { transform: `translateX(${tx}px) scaleX(.12)`, offset: .3 }, { transform: `translateX(${tx}px) scaleX(.12)`, offset: .75 }, { transform: 'none' }], 2300, { ease: 'ease-in-out' });
+    },
+    vuelta: async (el, px, py) => {
+      const h = homeRect(el), dx = h.cx - px, dy = h.cy - py, m = Math.hypot(dx, dy) || 1, ux = dx/m, uy = dy/m, fr = [];
+      for (let i = 0; i <= 18; i++) {
+        const t = i/18, out = Math.sin(t * Math.PI), a = t * Math.PI * 2;
+        const x = clampX(h.x + ux * 170 * out + Math.cos(a) * 60 * out, h.w) - h.x, y = clampY(h.y + uy * 140 * out + Math.sin(a) * 50 * out, h.h) - h.y;
+        fr.push({ transform: `translate(${x}px,${y}px) rotate(${t*360}deg)` });
+      }
+      await A(el, fr, 1700, { ease: 'ease-in-out' });
+    },
+    anillos: async (el) => {
+      const h = homeRect(el), ty = view().top + 8 - h.y;
+      await A(el, [{ transform: 'none' }, { transform: `translateY(${ty}px)`, offset: .3 }, { transform: `translateY(${ty + 14}px) rotate(180deg)`, offset: .5 }, { transform: `translateY(${ty + 14}px) rotate(180deg)`, offset: .75 }, { transform: 'none' }], 2300, { ease: 'ease-in-out' });
+    },
+    renglon: async (el) => {
+      el.style.transformOrigin = '50% 100%';
+      await A(el, [{ transform: 'none' }, { transform: 'translateY(30px) scaleY(.06)', offset: .25 }, { transform: 'translateY(30px) scaleY(.06)', offset: .7 }, { transform: 'translateY(-10px) scaleY(1.3)', offset: .85 }, { transform: 'none' }], 2000);
+      el.style.transformOrigin = '';
+    },
+    seArrepiente: async (el) => {
+      const orig = el.innerHTML, pos = el.dataset.pos || 'sí';
+      await A(el, [{ transform: 'none' }, { transform: 'rotateX(90deg)' }], 200);
+      el.textContent = pos; el.style.color = 'var(--red)';
+      await A(el, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 200);
+      await wait(700);
+      await A(el, [{ transform: 'none' }, { transform: 'rotateX(90deg)' }], 200);
+      el.innerHTML = orig; el.style.color = '';
+      await A(el, [{ transform: 'rotateX(90deg)' }, { transform: 'none' }], 200);
+    },
+    tiembla: async (el) => {
+      sweat(homeRect(el));
+      const fr = []; for (let i = 0; i < 16; i++) fr.push({ transform: `translate(${j(3)}px,${j(2)}px) rotate(${j(4)}deg)` }); fr.push({ transform: 'none' });
+      await A(el, fr, 1000, { ease: 'linear' });
+    },
+    chorrea: async (el) => {
+      await Promise.all($$('.l', el).map((l, i) => { l.style.transformOrigin = '50% 0'; return A(l, [{ transform: 'none' }, { transform: `scaleY(${rnd(1.6, 2.6)}) skewX(${j(10)}deg)`, offset: .45 }, { transform: `scaleY(${rnd(1.6, 2.6)}) skewX(${j(10)}deg)`, offset: .65 }, { transform: 'none' }], 1600, { delay: i * 60, ease: 'ease-in-out' }); }));
+    },
+  };
+  const ESCAPES = ['vaYVuelve', 'desarma', 'alBorde', 'margen', 'anillos', 'vuelta'];
+  const SOLO = ['seArrepiente', 'tiembla', 'chorrea', 'renglon'];
+  function escapeFor(el, px, py){
+    const h = homeRect(el), d0 = Math.hypot(h.cx - px, h.cy - py);
+    const T = { margen: [52, h.cy], anillos: [h.cx, view().top + 20] };
+    const ok = ESCAPES.filter(n => n !== el._last && (!(n in T) || Math.hypot(T[n][0] - px, T[n][1] - py) > d0 + 80));
+    return el._last = pick(ok.length ? ok : ['vaYVuelve', 'alBorde']);
+  }
+  const QUIPS = ['jaja no', 'casi', 'ni ahí', 'más rápido', 'probá de nuevo', 'uy', 'lento', 'acá no'];
+  async function negReact(el, px, py){
+    if (el._busy && el._auto) { stopAnims(el); el.style.transform = ''; el._busy = el._auto = false; }
+    if (el._busy || el._dead) return;
+    el._busy = true; el._runs++;
+    vib(15);
+    if (el._runs > 3) { await tachar(el); el._busy = false; return; }
+    const r = homeRect(el); if (Math.random() < .5) comment(pick(QUIPS), r.x - 10, r.y - 30);
+    await NEG_FX[escapeFor(el, px, py)](el, px, py);
+    stopAnims(el); el.style.transform = ''; el.style.opacity = '';
+    el._busy = false;
+  }
+  async function tachar(el){
+    el._dead = true;
+    const r = homeRect(el);
+    await draw(scribble(r, Math.max(5, Math.round(r.w / 9))), { width: 3, dur: 380 });
+    if (el.dataset.pos) comment(el.dataset.pos, r.x + 2, r.y - 26, { stay: true, rot: -6, size: 24 });
+    el.dispatchEvent(new CustomEvent('tachado'));
+  }
+  const near = (el, x, y, R) => { if (!el || !el.offsetParent) return false; const r = rel(el.getBoundingClientRect()); return Math.hypot(r.cx - x, r.cy - y) < R + r.w/2; };
+  const visible = el => el.isConnected && !el._dead && el.offsetParent && el.closest('.part.on') && (() => { const r = homeRect(el), v = view(); return r.y > v.top && r.y < v.bottom; })();
+  const live = el => visible(el) && !el._busy;
+  function proximity(x, y, radius){ for (const el of negs) if (visible(el) && (!el._busy || el._auto) && near(el, x, y, radius)) negReact(el, x, y); }
+  const SAFE = 'button, .mk, a, #sign, input, .knob, .env';
+  doc.addEventListener('pointerdown', e => {
+    if (e.target.closest(SAFE)) return;
+    const p = DR(); proximity(e.clientX - p.left, e.clientY - p.top, 75);
+  });
+  let lastMove = 0;
+  doc.addEventListener('pointermove', e => {
+    const now = Date.now(); if (now - lastMove < 50) return; lastMove = now;
+    if (e.pointerType !== 'mouse' && !e.buttons) return;
+    const p = DR(); proximity(e.clientX - p.left, e.clientY - p.top, e.pointerType === 'mouse' ? 70 : 60);
+  });
+  // en el celu no hay mouse: lo negativo se mueve solo para que lo vayan a buscar
+  setInterval(() => {
+    if (document.hidden || !opened) return;
+    const el = pick([...negs].filter(live)); if (!el) return;
+    el._busy = el._auto = true;
+    const ls = $$('.l', el), k = Math.floor(rnd(0, 4));
+    const fin = () => { if (!el._auto) return; stopAnims(el); el.style.transform = ''; el._busy = el._auto = false; };
+    if (k === 3) { NEG_FX[pick(SOLO)](el, 0, 0).then(fin); return; }
+    if (k === 0) Promise.all(ls.map((l, i) => A(l, [{ transform: 'none' }, { transform: 'translateY(-10px) rotate(-8deg)' }, { transform: 'none' }], 420, { delay: i * 70 }))).then(fin);
+    else if (k === 1) A(el, [{ transform: 'none' }, { transform: 'translateX(14px) rotate(6deg)' }, { transform: 'translateX(-8px) rotate(-4deg)' }, { transform: 'none' }], 700).then(fin);
+    else A(el, [{ transform: 'none' }, { transform: 'scale(.7,1.2)' }, { transform: 'scale(1.15,.9)' }, { transform: 'none' }], 500).then(fin);
+  }, 2400);
+
+  const boxSvg = () => `<svg class="bx" viewBox="0 0 28 28"><path d="M${(3+j(1)).toFixed(1)} ${(4+j(1)).toFixed(1)}L${(25+j(1)).toFixed(1)} 3M24.6 2.5L${(25+j(1)).toFixed(1)} 25M26 24.4L3.4 ${(25.6+j(1)).toFixed(1)}M4 26.2L3 3.6"/></svg>`;
+  async function marcar(btn, t, o = {}){
+    const bx = $('.bx', btn); if (bx) draw(check(rel(bx.getBoundingClientRect())), { color: 'var(--red)', width: 3.6, dur: 220 });
+    return draw(ellipse(rel((t || btn).getBoundingClientRect()), o.pad ?? 10), { color: 'var(--red)', width: 3, dur: 420 });
+  }
+
+  // ---------- 0. la agenda cerrada ----------
+  let opened = false;
+  const book = $('#book');
+  async function openBook(){
+    if (opened) return; opened = true;
+    book.style.animation = 'none';
+    vib(20);
+    await A($('#band'), [{ transform: 'none' }, { transform: 'translateX(14px) scaleX(1.4)', offset: .3 }, { transform: 'translate(120px,-40px) rotate(30deg)', opacity: 0 }], 450, { ease: 'ease-in' });
+    await A($('#lid'), [{ transform: 'perspective(1200px) rotateY(0)' }, { transform: 'perspective(1200px) rotateY(-100deg)', filter: 'brightness(.6)' }], 650, { ease: 'cubic-bezier(.5,0,.6,1)' });
+    const cover = $('#cover'), r = book.getBoundingClientRect(), p = page.getBoundingClientRect();
+    await A(book, [{ transform: 'rotate(-4deg)' }, { transform: `translate(${p.left + p.width/2 - (r.left + r.width/2)}px,${p.top + p.height/2 - (r.top + r.height/2)}px) scale(${p.width / r.width * 1.1},${p.height / r.height * 1.1})`, opacity: 0 }], 600, { ease: 'cubic-bezier(.6,0,.3,1)' });
+    A(cover, [{ opacity: 1 }, { opacity: 0 }], 300).then(() => cover.remove());
+    await writeIn($('#p-fecha'));
+    const r2 = rel($('#d-num').getBoundingClientRect());
+    draw(ellipse(r2, 8), { color: 'var(--red)', width: 3, dur: 500 });
+    await wait(500);
+    await reveal('p-gusto', { gap: 0, noScroll: true });
+  }
+  book.addEventListener('click', openBook);
+  book.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openBook(); });
+
+  // ---------- 1. ¿te gusto? ----------
+  let gustoDone = false;
+  async function gusto(how){
+    if (gustoDone) return; gustoDone = true;
+    const si = $('#o-si'), poco = $('#o-poco'), no = $('#no-gusto');
+    if (how === 'poco') {
+      // el "poquito" se estira hasta decir otra cosa
+      const pe = $('#poco');
+      for (let n = 1; n <= 7; n++) { pe.textContent = 'Un poqu' + 'i'.repeat(n) + 'to'; await wait(110); }
+      await wait(250);
+      const r = rel(pe.getBoundingClientRect());
+      await draw(strike(r), { width: 3, dur: 220 });
+      comment('muchísimo', r.x + 10, r.y - 22, { stay: true, rot: -5, size: 26 });
+      await marcar(poco, pe);
+      ans.gusto = 'Sí'; ans.cuanto = 'empecé con «un poquito» y terminó en muchísimo';
+    } else {
+      await marcar(si, null, 12);
+      ans.gusto = 'Sí';
+    }
+    if (!no._dead) { no._dead = true; const r = rel(no.getBoundingClientRect()); draw(scribble(r, 5), { width: 3, dur: 260 }); }
+    const r = rel(si.getBoundingClientRect());
+    comment(pick(['lo sabía', 'qué alivio', 'yo también']), r.x + 70, r.y - 20, { ms: 1600 });
+    for (let i = 0; i < 4; i++) draw(heartD(r.x + rnd(120, DW() - 60), r.y + rnd(-10, 50), rnd(7, 12)), { color: 'var(--red)', width: 2.2, dur: 260, delay: 200 + i * 120 });
+    await wait(1400);
+    if (how === 'poco') return palabras();
+    await reveal('p-cuanto', { gap: 110 });
+    setupScale();
+  }
+  $('#o-si').onclick = () => gusto('si');
+  $('#o-poco').onclick = () => gusto('poco');
+  $('#no-gusto').addEventListener('tachado', () => setTimeout(() => gusto('si'), 600));
+
+  // ---------- 1b. ¿cuánto? arrastrar el corazón ----------
+  const SCALE = [[0, 'un poco'], [.3, 'bastante'], [.6, 'mucho'], [.85, 'muchísimo'], [1.02, 'se salió de la escala']];
+  function setupScale(){
+    const sc = $('#scale'), knob = $('#knob'), svg = $('#scale-svg'), lab = $('#scale-lab');
+    const W = sc.clientWidth, y = 34;
+    svg.innerHTML = `<path d="M4 ${y} Q${W*.3} ${y - 3} ${W*.55} ${y + 1} T${W - 6} ${y - 1}" stroke="#1f3b9a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M6 ${y - 9}v18 M${W - 8} ${y - 10}v18" stroke="#1f3b9a" stroke-width="2.4" stroke-linecap="round"/>
+      <text x="0" y="${y + 30}" font-size="14" fill="#8b8d93" font-family="Shantell Sans">un poco</text>
+      <text x="${W - 70}" y="${y + 30}" font-size="14" fill="#8b8d93" font-family="Shantell Sans">un montón</text>
+      <path id="over" d="" stroke="#d62f2f" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    let x = 8, down = false, done = false;
+    const val = () => (x - 8) / (W - 16);
+    const set = nx => {
+      x = Math.max(8, Math.min(W + 60, nx));
+      knob.style.transform = `translateX(${x}px) rotate(${Math.min(30, Math.max(0, val() - 1) * 200)}deg)`;
+      const v = val(), l = [...SCALE].reverse().find(s => v >= s[0]);
+      lab.textContent = l[1];
+      $('#over').setAttribute('d', x > W - 6 ? `M${W - 6} ${y - 1} L${x} ${y + 2}` : '');
+      if (v > 1.02 && !sc._shook) { sc._shook = true; vib(30); A(page, [{ transform: 'translateX(-50%)' }, { transform: 'translateX(calc(-50% - 6px))' }, { transform: 'translateX(calc(-50% + 6px))' }, { transform: 'translateX(-50%)' }], 260); }
+    };
+    set(8);
+    knob.onpointerdown = e => { if (done) return; down = true; knob.setPointerCapture(e.pointerId); $('#scale-hint').style.visibility = 'hidden'; };
+    knob.onpointermove = e => { if (!down) return; set(e.clientX - sc.getBoundingClientRect().left); };
+    knob.onpointerup = async () => {
+      if (!down || done) return; down = false;
+      const v = val();
+      if (v < .5) {
+        // muy poquito no se acepta: el corazón se corrige solo
+        comment('mentirosa', x - 10, -6 + rel(sc.getBoundingClientRect()).y, { ms: 1300 });
+        const from = x; for (let t = 0; t <= 1.001; t += .05) { set(from + (W - 8 - from) * (1 - Math.pow(1 - t, 3))); await wait(22); }
+      }
+      done = true;
+      ans.cuanto = lab.textContent;
+      const r = rel(lab.getBoundingClientRect());
+      draw(under(r), { color: 'var(--red)', width: 3, dur: 260 });
+      if (val() > 1.02) comment('anotado: fuera de escala', r.x - 40, r.y + 66, { ms: 1600 });
+      await wait(1300);
+      palabras();
+    };
+  }
+
+  // ---------- 2. tres palabras ----------
+  const chipsEl = $('#chips');
+  C.palabras.forEach(t => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = t; b.onclick = () => togglePalabra(b); chipsEl.append(b); });
+  const pesado = document.createElement('span'); pesado.className = 'chip neg'; pesado.dataset.pos = 'irresistible'; pesado.textContent = 'pesado';
+  chipsEl.insertBefore(pesado, chipsEl.children[Math.min(3, chipsEl.children.length)]); negify(pesado);
+  pesado.addEventListener('tachado', () => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = 'irresistible'; b.style.color = 'var(--red)'; b.onclick = () => togglePalabra(b); pesado.after(b); });
+  let palabrasDone = false;
+  async function togglePalabra(b){
+    if (palabrasDone) return;
+    if (b._sel) { b._sel.remove(); b._sel = null; ans.palabras = ans.palabras.filter(p => p !== b.textContent); return; }
+    if (ans.palabras.length >= 3) return;
+    ans.palabras.push(b.textContent);
+    b._sel = await draw(ellipse(rel(b.getBoundingClientRect()), 6), { color: 'var(--red)', width: 2.8, dur: 300 });
+    const left = 3 - ans.palabras.length;
+    $('#chips-hint').textContent = left ? `(${left === 1 ? 'falta una' : 'faltan dos'})` : '';
+    if (!left) {
+      palabrasDone = true;
+      const r = rel($('#chips-hint').getBoundingClientRect());
+      comment(pick(['me lo guardo', 'qué lindo', 'anotadísimo']), r.x, r.y - 6, { ms: 1400 });
+      await wait(1300);
+      cena();
+    }
+  }
+  function ownAdd(){
+    const i = $('#own'), t = noEmoji(i.value).slice(0, 18);
+    if (!t || palabrasDone) return;
+    i.value = ''; i.blur();
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = t; b.onclick = () => togglePalabra(b);
+    chipsEl.append(b); togglePalabra(b);
+  }
+  $('#own-ok').onclick = ownAdd;
+  $('#own').addEventListener('keydown', e => { if (e.key === 'Enter') ownAdd(); });
+  async function palabras(){ await reveal('p-palabras'); }
+
+  // ---------- 3. la cena ----------
+  const DOODLE = [
+    [/carne|asado|horno|bife|vac/i, 'M5 21c0-8 8-12 17-12 8 0 13 4 13 10s-6 12-15 12C10 31 5 28 5 21z M13 19c3-3 7-3 10-1 M26 23a3 3 0 1 0 .1 0'],
+    [/pasta|fideo|ravio|ñoqui|sorrent|lasa/i, 'M20 3v13 M15 3v8a5 5 0 0 0 10 0V3 M20 16v8 M6 30q7-8 14 0t14 0 M8 35q6-5 12 0t12 0'],
+    [/sushi|roll|japo/i, 'M8 14a12 5 0 1 0 24 0a12 5 0 1 0-24 0 M8 14v12a12 5 0 0 0 24 0V14 M15 14a5 2 0 1 0 10 0a5 2 0 1 0-10 0 M30 4l-12 30'],
+    [/pizza|empanada/i, 'M5 7 L35 7 L20 36 Z M5 7 Q20 1 35 7 M15 13a2 2 0 1 0 .1 0 M23 17a2 2 0 1 0 .1 0 M19 25a2 2 0 1 0 .1 0'],
+    [/hambur/i, 'M6 18a14 10 0 0 1 28 0z M6 22h28 M7 26h26 M6 30a14 4 0 0 0 28 0'],
+  ];
+  const doodleFor = t => (DOODLE.find(([re]) => re.test(t)) || [0, 'M20 34C4 22 6 8 14 8c4 0 6 4 6 6 0-2 2-6 6-6 8 0 10 14-6 26z'])[1];
+  const foodsEl = $('#foods');
+  C.comidas.forEach(t => {
+    const b = document.createElement('button'); b.className = 'opt w'; b.innerHTML = `${boxSvg()}<span class="t">${esc(t)}</span><svg class="doodle" viewBox="0 0 40 40"></svg>`;
+    b.onclick = () => elegirCena(b, t); foodsEl.append(b);
+    if (/acompa/i.test(t)) {
+      const a = document.createElement('div'); a.className = 'acomp'; a.hidden = true; a.innerHTML = '<span class="pencil">¿con qué?</span>';
+      C.acomp.forEach(x => { const ab = document.createElement('button'); ab.textContent = x; ab.onclick = () => elegirAcomp(ab, x); a.append(ab); });
+      foodsEl.append(a); b._acomp = a;
+    }
+  });
+  const nada = document.createElement('div'); nada.className = 'opt w'; nada.innerHTML = `${boxSvg()}<span class="neg" data-pos="Todo, me muero de hambre">Nada, no tengo hambre</span>`;
+  foodsEl.append(nada); negify($('.neg', nada));
+  let cenaBusy = false;
+  async function elegirCena(b, t){
+    if (cenaBusy) return; cenaBusy = true;
+    ans.cena = t;
+    await marcar(b, $('.t', b));
+    const dd = $('.doodle', b);
+    dd.innerHTML = `<path d="${doodleFor(t)}" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/>`;
+    dd.firstChild.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, fill: 'forwards' });
+    for (const o of $$('.opt', foodsEl)) if (o !== b) { strikeEl($('.t', o) || $('.neg', o), { width: 2.6, dur: 160 }); await wait(70); }
+    const tr = rel($('.t', b).getBoundingClientRect());
+    if (b._acomp) {
+      b._acomp.hidden = false;
+      await b._acomp.animate([{ clipPath: 'inset(-10px 100% -10px -10px)' }, { clipPath: 'inset(-10px -10px -10px -10px)' }], { duration: 500, fill: 'forwards' }).finished;
+      return;
+    }
+    comment(pick(['buenísimo', 'me encanta', 'gran elección', 'eso']), tr.x + 40, tr.y - 22, { ms: 1400 });
+    await wait(1300);
+    sobres();
+  }
+  async function elegirAcomp(ab, x){
+    if (ans.acomp) return; ans.acomp = x;
+    await draw(under(rel(ab.getBoundingClientRect())), { color: 'var(--red)', width: 3, dur: 240 });
+    const r = rel(ab.getBoundingClientRect());
+    comment('perfecto', r.x, r.y - 24, { ms: 1300 });
+    await wait(1200);
+    sobres();
+  }
+  async function cena(){ await reveal('p-cena'); }
+
+  // ---------- 4. sobres con preguntas ----------
+  const envsEl = $('#envs'), qsEl = $('#qs');
+  const preguntas = shuffle(C.preguntas).slice(0, 6);
+  const FLAP = '<svg viewBox="0 0 100 58" preserveAspectRatio="none"><path d="M2 2 L50 54 L98 2 Z" fill="#fff" stroke="#1f3b9a" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  preguntas.forEach((p, i) => {
+    const e = document.createElement('button'); e.className = 'env'; e.setAttribute('aria-label', 'Sobre ' + (i + 1));
+    e.innerHTML = `<div class="body"></div><div class="card"></div><div class="flap">${FLAP}</div><span class="num">${i + 1}</span>`;
+    e.style.transform = `rotate(${j(4)}deg)`;
+    e.onclick = () => abrirSobre(e, p);
+    envsEl.append(e);
+  });
+  let sobresDone = false;
+  async function abrirSobre(e, p){
+    if (e._open || sobresDone || ans.preguntas.length >= 3) return;
+    e._open = true; vib(10);
+    ans.preguntas.push(p);
+    const n = ans.preguntas.length;
+    await A($('.flap', e), [{ transform: 'rotateX(0)' }, { transform: 'rotateX(180deg)' }], 380, { ease: 'ease-in-out' });
+    $('.flap', e).style.zIndex = 0;
+    const card = $('.card', e); card.textContent = n + '.';
+    await A(card, [{ transform: 'none' }, { transform: 'translateY(-46%) rotate(-4deg)' }], 420, { ease: 'cubic-bezier(.3,1.4,.5,1)' });
+    const line = document.createElement('div'); line.className = 'q'; line.textContent = `${n}. ${p}`;
+    qsEl.append(line);
+    await line.animate([{ clipPath: 'inset(-10px 100% -10px -10px)' }, { clipPath: 'inset(-10px -10px -10px -10px)' }], { duration: Math.min(900, p.length * 22), easing: 'linear', fill: 'forwards' }).finished;
+    if (n === 3) {
+      sobresDone = true;
+      // los que quedaron cerrados se van volando
+      for (const o of $$('.env', envsEl)) if (!o._open) { A(o, [{ transform: o.style.transform }, { transform: `translate(${rnd(-60, 60)}px,-40px) rotate(${rnd(-30, 30)}deg) scale(.4)`, opacity: 0 }], 600, { ease: 'ease-in' }); await wait(90); }
+      const r = rel(qsEl.getBoundingClientRect());
+      comment('el sábado las charlamos', r.x + 40, r.y + r.h + 2, { ms: 1800 });
+      await wait(1900);
+      postre();
+    } else {
+      const r = rel(e.getBoundingClientRect());
+      comment(n === 1 ? 'otro' : 'el último', r.x, r.y - 22, { ms: 900 });
+    }
+  }
+  async function sobres(){ await reveal('p-sobres'); }
+
+  // ---------- 5. el postre ----------
+  const postresEl = $('#postres');
+  C.postres.forEach(t => {
+    const b = document.createElement('div'); b.className = 'opt w'; b.innerHTML = `${boxSvg()}<span class="t">${esc(t)}</span>`;
+    postresEl.append(b);
+  });
+  let postreTapped = 0;
+  postresEl.addEventListener('pointerdown', e => {
+    const o = e.target.closest('.opt'); if (!o || o._x) return;
+    postreTapped++;
+    const r = rel($('.t', o).getBoundingClientRect());
+    comment(pick(['ese no', 'nah', 'esperá']), r.x + r.w + 4, r.y - 18, { ms: 900 });
+  });
+  async function postre(){
+    await reveal('p-postre');
+    await wait(900);
+    // la birome tacha todo, uno por uno, y escribe otra cosa
+    for (const o of $$('.opt', postresEl)) {
+      o._x = true;
+      await strikeEl($('.t', o), { width: 3, dur: 260 }); vib(8);
+      await wait(260);
+    }
+    const r = rel(postresEl.getBoundingClientRect());
+    comment('mmm… no', r.x + r.w - 110, r.y - 8, { ms: 1300 });
+    await wait(900);
+    const wrap = $('#ami-wrap'); wrap.style.display = 'block';
+    const ami = $('#ami');
+    await scrollTo(sheet.scrollTop + 120, 600);
+    await ami.animate([{ clipPath: 'inset(-20px 100% -20px -20px)' }, { clipPath: 'inset(-20px -20px -20px -20px)' }], { duration: 700, easing: 'linear', fill: 'forwards' }).finished;
+    vib([20, 40, 20]);
+    const ar = rel(ami.getBoundingClientRect());
+    draw(`M${ar.x} ${ar.y + ar.h - 14} Q${ar.cx} ${ar.y + ar.h - 26} ${ar.x + ar.w + 6} ${ar.y + ar.h - 20}`, { color: 'var(--red)', width: 4, dur: 300 });
+    draw(heartD(ar.x + ar.w + 34, ar.y + ar.h/2 - 4, 13), { color: 'var(--red)', width: 3, dur: 420, delay: 250 });
+    comment('recomendación del chef', ar.x + 4, ar.y - 2, { stay: true, rot: -3, size: 17 });
+    const fine = $('#fine');
+    await fine.animate([{ clipPath: 'inset(-10px 100% -10px -10px)' }, { clipPath: 'inset(-10px -10px -10px -10px)' }], { duration: 1100, easing: 'linear', fill: 'forwards' }).finished;
+    const ao = $('#ami-opts'); ao.style.visibility = 'visible';
+    ao.animate([{ clipPath: 'inset(-14px 100% -14px -14px)' }, { clipPath: 'inset(-14px -14px -14px -14px)' }], { duration: 500, fill: 'forwards' });
+  }
+  let acepto = false;
+  async function aceptar(){
+    if (acepto) return; acepto = true;
+    ans.postre = 'la recomendación del chef';
+    await marcar($('#o-acepto'), null, 12);
+    const lp = $('#ami-opts .neg'); if (!lp._dead) { lp._dead = true; draw(scribble(rel(lp.getBoundingClientRect()), 6), { width: 3, dur: 260 }); }
+    const p = page.getBoundingClientRect(), a = $('#ami').getBoundingClientRect();
+    papelitos(a.left - p.left + a.width/2, a.top - p.top, 50);
+    const ar = rel($('#ami').getBoundingClientRect());
+    for (let i = 0; i < 6; i++) draw(heartD(rnd(70, DW() - 30), ar.y + rnd(-40, 150), rnd(7, 14)), { color: 'var(--red)', width: 2.4, dur: 280, delay: 150 + i * 110 });
+    await wait(1800);
+    fin();
+  }
+  $('#o-acepto').onclick = aceptar;
+  $('#ami-opts .neg').addEventListener('tachado', () => setTimeout(aceptar, 600));
+
+  // ---------- 6. todo anotado ----------
+  async function fin(){
+    const nombre = C.para ? ` (${C.para})` : '';
+    const cena = ans.acomp ? `${ans.cena.replace(/\s*con acompa\S*/i, '')} con ${ans.acomp.toLowerCase()}` : ans.cena;
+    const rows = [
+      ['¿Te gusto?', `${ans.gusto}, ${ans.cuanto}`],
+      ['Mis tres palabras para vos', ans.palabras.join(', ')],
+      ['Cena', cena],
+      ['Sobremesa', `${ans.preguntas.length} preguntas para el sábado`],
+      ['Postre', 'la recomendación del chef'],
+    ];
+    $('#sum').innerHTML = rows.map(([k, v]) => `<div><b>${esc(k)}${k.endsWith('?') ? '' : ':'}</b> ${esc(v)}</div>`).join('');
+    const msg = `Mi agenda del ${diaNom} ✍️${nombre}\n` +
+      `¿Te gusto? ${ans.gusto}, ${ans.cuanto}\n` +
+      `Mis tres palabras para vos: ${ans.palabras.join(', ')}\n` +
+      `Cena: ${cena}\n` +
+      `Sobremesa, las preguntas que elegí:\n${ans.preguntas.map((p, i) => `${i + 1}. ${p}`).join('\n')}\n` +
+      `Postre: la recomendación del chef (detalles a consultar con el organizador)`;
+    $('#wa').href = `https://wa.me/${C.wa}?text=${encodeURIComponent(msg)}`;
+    await reveal('p-fin');
+    setupSign();
+  }
+  function setupSign(){
+    const cv = $('#sign'), dpr = devicePixelRatio || 1, r = cv.getBoundingClientRect();
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    const cx = cv.getContext('2d'), inkC = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+    cx.scale(dpr, dpr); cx.lineCap = 'round'; cx.lineJoin = 'round';
+    cx.setLineDash([2, 6]); cx.strokeStyle = '#b9c3d1'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(4, r.height - 12); cx.lineTo(r.width - 4, r.height - 12); cx.stroke(); cx.setLineDash([]);
+    cx.strokeStyle = inkC; cx.lineWidth = 2.6;
+    let down = false, lx = 0, ly = 0;
+    cv.onpointerdown = e => { down = true; const b = cv.getBoundingClientRect(); lx = e.clientX - b.left; ly = e.clientY - b.top; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => { if (!down) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; cx.beginPath(); cx.moveTo(lx, ly); cx.lineTo(x, y); cx.stroke(); lx = x; ly = y; };
+    cv.onpointerup = () => { down = false; };
+  }
+  $('#wa').addEventListener('click', () => {
+    const p = page.getBoundingClientRect(), plane = document.createElement('div');
+    plane.innerHTML = '<svg viewBox="0 0 60 40" width="70" height="46"><path d="M2 20L58 2L30 38L26 24Z M26 24L58 2" fill="#fff" stroke="#1f3b9a" stroke-width="2" stroke-linejoin="round"/></svg>';
+    plane.style.cssText = `position:absolute;left:${p.width/2 - 35}px;top:${p.height*.6}px;z-index:30;pointer-events:none`;
+    page.append(plane);
+    A(plane, [{ transform: 'scale(.4) rotate(0)' }, { transform: 'scale(1) translate(-60px,-80px) rotate(-20deg)', offset: .4 }, { transform: `translate(${p.width}px,-${p.height}px) rotate(10deg)` }], 1400, { ease: 'ease-in' }).then(() => plane.remove());
+  });
+  $('#redo').onclick = () => location.reload();
+
+  $$('.neg').forEach(el => { if (!negs.has(el)) negify(el); });
+
+  // para revisar
+  window.__ans = ans;
+  window.__neg = async (name, i = 0) => { const el = [...negs].filter(live)[i]; if (!el) return 'sin neg'; el._busy = true; await NEG_FX[name](el, 0, 0); stopAnims(el); el.style.transform = ''; el._busy = false; return 'ok'; };
+})();
+</script>
+</body>
+</html>
