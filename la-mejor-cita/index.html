@@ -135,6 +135,18 @@
   .book .label span{display:block;font-size:17px;line-height:22px;color:var(--red);font-weight:600}
   .book .band{position:absolute;top:0;bottom:0;right:26px;width:12px;background:linear-gradient(90deg,#141217,#35303a 50%,#141217);border-radius:3px;z-index:2}
   .tap{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#8f8e99;font-size:17px}
+  /* el papelito del perdón, antes de la agenda */
+  #perdon{position:absolute;inset:0;z-index:45;background:var(--desk);perspective:1600px}
+  #ink2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:visible}
+  #ink2 path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .scrap{position:absolute;left:5%;right:5%;top:50%;transform:translateY(-55%) rotate(-1.5deg);transform-origin:50% 0;
+    padding:6px 14px 26px calc(var(--ml) + 8px);box-shadow:0 30px 50px -20px rgba(0,0,0,.8);
+    background:
+      linear-gradient(90deg,transparent calc(var(--ml) - 1px),var(--margin) calc(var(--ml) - 1px),var(--margin) calc(var(--ml) + 1px),transparent calc(var(--ml) + 1px)),
+      repeating-linear-gradient(180deg,transparent 0,transparent calc(var(--lh) - 1px),var(--line) calc(var(--lh) - 1px),var(--line) var(--lh)) 0 6px/100% 100% no-repeat,
+      var(--paper)}
+  .scrap .tape{position:absolute;top:-14px;left:50%;width:96px;height:28px;margin-left:-48px;background:rgba(238,226,180,.78);transform:rotate(-4deg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .scrap .big{font-size:33px;line-height:var(--lh);padding:calc(var(--lh)/2) 0}
   @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
 </head>
@@ -153,7 +165,7 @@
 
       <section class="part" id="p-gusto">
         <span class="hr">antes<br>de todo</span>
-        <span class="w" id="saludo">Primero lo primero:</span>
+        <span class="w" id="saludo">Arranquemos por lo importante:</span>
         <span class="w big">¿Te gusto?</span>
         <div class="opts col w">
           <button class="opt" id="o-si"><svg class="bx" viewBox="0 0 28 28"><path d="M3 4.5L25 3.2M24.6 2.5L25.4 25M26 24.4L3.4 25.6M4 26.2L3 3.6"/></svg>Sí</button>
@@ -226,6 +238,22 @@
     </div>
   </div>
 
+  <div id="perdon">
+    <div class="scrap" id="scrap"><i class="tape"></i>
+      <div class="part on" id="p-perdon" style="padding-top:0">
+        <span class="w" id="perdon-hola">Antes de la agenda:</span>
+        <span class="w big" id="perdon-t">perdón por ese mensajito.</span>
+        <span class="w pencil">No estuvo bueno de mi parte.</span>
+        <div class="opts col w">
+          <button class="opt" id="o-perdono"><svg class="bx" viewBox="0 0 28 28"><path d="M3 4.5L25 3.2M24.6 2.5L25.4 25M26 24.4L3.4 25.6M4 26.2L3 3.6"/></svg>Te perdono</button>
+          <span class="opt"><svg class="bx" viewBox="0 0 28 28"><path d="M2.6 3.4L25.2 4.1M24.8 3.2L24.2 25.3M25.1 25L3.2 24.6M3.6 25.4L3.4 2.8"/></svg><span class="neg" data-pos="Te perdono">Ni ahí</span></span>
+        </div>
+        <span class="w mid red" id="ahora" style="display:none">Ahora sí, vamos con la agenda.</span>
+      </div>
+    </div>
+    <svg id="ink2" aria-hidden="true"></svg>
+  </div>
+
   <div id="cover">
     <div class="book" id="book" role="button" tabindex="0" aria-label="Abrir la agenda">
       <div class="pages"></div>
@@ -289,7 +317,7 @@
   $('#c-para').textContent = C.para ? 'Agenda de ' + C.para : 'Tu agenda';
   $('#c-dia').textContent = `${diaNom} ${target.getDate()}`;
   document.title = C.para ? `${C.para}, tu agenda del ${diaNom}` : `Tu agenda del ${diaNom}`;
-  if (C.para) $('#saludo').textContent = `${C.para}, primero lo primero:`;
+  if (C.para) { $('#saludo').textContent = `${C.para}, arranquemos por lo importante:`; $('#perdon-hola').textContent = `${C.para}, antes de la agenda:`; }
   if (C.suyas.length) $('#suyas-line').textContent = `Me dijiste que las tuyas son ${C.suyas.slice(0, -1).join(', ')}${C.suyas.length > 1 ? ' y ' : ''}${C.suyas.at(-1)}.`;
   else $('#suyas-line').remove();
   if (C.palabra) $('#mia-line').innerHTML = `${C.suyas.length ? 'Yo le sumo una' : 'Mi palabra para vos'}: <b class="red" style="font-weight:800">${esc(C.palabra)}</b>.`;
@@ -313,7 +341,7 @@
     const p = document.createElementNS(SVGNS, 'path');
     p.setAttribute('d', d); p.setAttribute('pathLength', '1');
     p.style.cssText = `stroke:${color};stroke-width:${width};stroke-dasharray:1;stroke-dashoffset:1`;
-    ink.append(p);
+    inkEl.append(p);
     return p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay, fill: 'forwards', easing: 'ease-in-out' }).finished.catch(() => {}).then(() => { if (!keep) p.remove(); return p; });
   }
   const j = (n = 2) => rnd(-n, n);
@@ -335,10 +363,11 @@
   const sweat = (r, n = 3) => { for (let i = 0; i < n; i++) draw(`M${r.x + r.w + 4 + i*6} ${r.y - 2 + i*4} q-3 6 0 8 q3-2 0-8`, { color: '#6aa9d8', width: 2, dur: 200, delay: i*110, keep: false }); };
   const under = r => `M${r.x - 2} ${r.y + r.h - 6} Q${r.cx} ${r.y + r.h - 12} ${r.x + r.w + 4} ${r.y + r.h - 7}`;
 
+  let inkEl = $('#ink2'), host = $('#perdon');
   function comment(t, x, y, o = {}){
     const n = document.createElement('div'); n.className = 'note-c'; n.textContent = t;
     if (o.size) n.style.fontSize = o.size + 'px';
-    doc.append(n);
+    host.append(n);
     const w = n.offsetWidth;
     n.style.left = Math.max(8, Math.min(DW() - w - 8, x)) + 'px'; n.style.top = y + 'px';
     n.style.transform = `rotate(${o.rot ?? rnd(-7, 5)}deg)`;
@@ -487,19 +516,19 @@
   const live = el => visible(el) && !el._busy;
   function proximity(x, y, radius){ for (const el of negs) if (visible(el) && (!el._busy || el._auto) && near(el, x, y, radius)) negReact(el, x, y); }
   const SAFE = 'button, .mk, a, #sign, input, .knob, .env';
-  doc.addEventListener('pointerdown', e => {
+  page.addEventListener('pointerdown', e => {
     if (e.target.closest(SAFE)) return;
     const p = DR(); proximity(e.clientX - p.left, e.clientY - p.top, 75);
   });
   let lastMove = 0;
-  doc.addEventListener('pointermove', e => {
+  page.addEventListener('pointermove', e => {
     const now = Date.now(); if (now - lastMove < 50) return; lastMove = now;
     if (e.pointerType !== 'mouse' && !e.buttons) return;
     const p = DR(); proximity(e.clientX - p.left, e.clientY - p.top, e.pointerType === 'mouse' ? 70 : 60);
   });
   // en el celu no hay mouse: lo negativo se mueve solo para que lo vayan a buscar
   setInterval(() => {
-    if (document.hidden || !opened) return;
+    if (document.hidden) return;
     const el = pick([...negs].filter(live)); if (!el) return;
     el._busy = el._auto = true;
     const ls = $$('.l', el), k = Math.floor(rnd(0, 4));
@@ -516,7 +545,39 @@
     return draw(ellipse(rel((t || btn).getBoundingClientRect()), o.pad ?? 10), { color: 'var(--red)', width: 3, dur: 420 });
   }
 
-  // ---------- 0. la agenda cerrada ----------
+  // ---------- 0. el perdón ----------
+  let perdonado = false;
+  async function perdonar(){
+    if (perdonado) return; perdonado = true;
+    const btn = $('#o-perdono'), ni = $('#p-perdon .neg');
+    await marcar(btn, null, 10);
+    if (!ni._dead) { ni._dead = true; draw(scribble(rel(ni.getBoundingClientRect()), 5), { width: 3, dur: 240 }); }
+    const r = rel(btn.getBoundingClientRect());
+    comment('gracias', r.x + r.w + 24, r.y - 4, { ms: 1400 });
+    draw(heartD(r.x + r.w + 20, r.y + r.h/2, 9), { color: 'var(--red)', width: 2.4, dur: 300, delay: 300 });
+    await wait(900);
+    const ah = $('#ahora'); ah.style.display = 'block';
+    await writeIn($('#p-perdon'));
+    await wait(900);
+    // la hoja pasa hacia arriba y aparece la agenda en el escritorio
+    const pd = $('#perdon'), sc = $('#scrap'), i2 = $('#ink2');
+    vib(15);
+    A(i2, [{ opacity: 1 }, { opacity: 0 }], 250);
+    $$('.note-c', pd).forEach(n => n.remove());
+    await A(sc, [{ transform: 'translateY(-55%) rotate(-1.5deg) rotateX(0)', filter: 'brightness(1)' }, { transform: 'translateY(-62%) rotate(-1deg) rotateX(70deg)', filter: 'brightness(.9)', offset: .55 }, { transform: 'translateY(-80%) rotate(0) rotateX(100deg)', filter: 'brightness(.7)', opacity: 0 }], 750, { ease: 'cubic-bezier(.45,0,.6,1)' });
+    pd.remove();
+    inkEl = ink; host = doc;
+  }
+  $('#o-perdono').onclick = perdonar;
+  $('#p-perdon .neg').addEventListener('tachado', () => setTimeout(perdonar, 600));
+  (document.fonts?.ready || Promise.resolve()).then(async () => {
+    await wait(300);
+    await writeIn($('#p-perdon'));
+    const t = $('#perdon-t'), r = rel(t.getBoundingClientRect());
+    sweat({ x: r.x + r.w - 30, y: r.y + 4, w: 20, h: 20 });
+  });
+
+  // ---------- 0b. la agenda cerrada ----------
   let opened = false;
   const book = $('#book');
   async function openBook(){
