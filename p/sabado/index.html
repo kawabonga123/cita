@@ -110,7 +110,8 @@
   .lnk{display:inline-block;font-size:18px;color:var(--pencil);text-decoration:underline;text-underline-offset:4px}
 
   .ami{font-size:64px;line-height:calc(var(--lh)*3);font-weight:800;color:var(--red);display:inline-block;transform:rotate(-6deg);transform-origin:0 60%}
-  .fine{font-size:15px;line-height:20px;color:var(--pencil);padding:6px 0 8px}
+  .fine{font-size:15px;line-height:20px;color:var(--pencil);padding:6px 0 8px;clip-path:inset(-10px 100% -10px -10px)}
+  .ami{clip-path:inset(-20px 100% -20px -20px)}
   .sum{font-size:19px;line-height:var(--lh)}
   .sum b{font-weight:600}
 
@@ -316,7 +317,7 @@
     return p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay, fill: 'forwards', easing: 'ease-in-out' }).finished.catch(() => {}).then(() => { if (!keep) p.remove(); return p; });
   }
   const j = (n = 2) => rnd(-n, n);
-  const strikeEl = (el, o = {}) => Promise.all([...el.getClientRects()].map(cr => draw(strike(rel(cr)), o)));
+  const strikeEl = (el, o = {}) => { const rg = document.createRange(); rg.selectNodeContents(el); return Promise.all([...rg.getClientRects()].filter(cr => cr.width > 4).map(cr => draw(strike(rel(cr)), o))); };
   const strike = r => `M${r.x - 6} ${r.y + r.h*.55 + j(3)} Q${r.cx} ${r.y + r.h*.45 + j(4)} ${r.x + r.w + 6} ${r.y + r.h*.5 + j(3)}`;
   function scribble(r, n = 9){
     let d = `M${r.x - 4} ${r.y + r.h*.5}`;
