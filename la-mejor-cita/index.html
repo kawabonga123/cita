@@ -249,13 +249,13 @@
 
   // ---------- lo que se personaliza por el link ----------
   const C = {
-    para: (q.get('para') || '').trim().slice(0, 24),
-    de: (q.get('de') || '').trim().slice(0, 24),
-    wa: (q.get('wa') || '').replace(/\D/g, ''),
+    para: (q.get('a') || q.get('para') || '').trim().slice(0, 24),
+    de: (q.get('d') || q.get('de') || '').trim().slice(0, 24),
+    wa: (q.get('w') || q.get('wa') || '').replace(/\D/g, ''),
     fecha: q.get('fecha') || '',
-    hora: (q.get('hora') || '').trim().slice(0, 60),
+    hora: (q.get('hora') || 'después de las 18, te paso a buscar').trim().slice(0, 60),
     suyas: list('suyas', '', 3, 18),
-    palabra: (q.get('palabra') || '').trim().slice(0, 18),
+    palabra: (q.get('palabra') || 'inquieta').trim().slice(0, 18),
     comidas: list('comidas', 'Carne al horno con acompañamiento|Pastas caseras|Sushi|Pizza', 6),
     acomp: list('acomp', 'Papas|Puré|Ensalada|Verduras al horno', 5, 20),
     postres: list('postres', 'Helado|Flan con dulce de leche|Tiramisú|Chocolate', 5),
@@ -292,7 +292,7 @@
   if (C.para) $('#saludo').textContent = `${C.para}, primero lo primero:`;
   if (C.suyas.length) $('#suyas-line').textContent = `Me dijiste que las tuyas son ${C.suyas.slice(0, -1).join(', ')}${C.suyas.length > 1 ? ' y ' : ''}${C.suyas.at(-1)}.`;
   else $('#suyas-line').remove();
-  if (C.palabra) $('#mia-line').innerHTML = `Yo le sumo una: <b class="red" style="font-weight:800">${esc(C.palabra)}</b>.`;
+  if (C.palabra) $('#mia-line').innerHTML = `${C.suyas.length ? 'Yo le sumo una' : 'Mi palabra para vos'}: <b class="red" style="font-weight:800">${esc(C.palabra)}</b>.`;
   else $('#mia-line').remove();
   $('#wa').textContent = C.de ? `Mandarle la agenda a ${C.de}` : 'Mandar la agenda';
 
