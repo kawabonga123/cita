@@ -156,7 +156,7 @@
 
   <svg id="ink" aria-hidden="true"><defs><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -8" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></defs></svg>
   <div id="play"></div>
-  <div id="hud"><b id="h-lvl">Nivel 1 de 4</b><span id="h-pts">0 puntos</span><span class="prog" id="h-prog"><span>no</span><span>no</span><span>no</span><span>no</span></span></div>
+  <div id="hud"><b id="h-lvl">Nivel 1 de 4</b><span id="h-pts">0 tachados</span><span id="h-time">0:00</span></div>
   <div class="corner" id="corner"></div>
 </main>
 
@@ -264,7 +264,7 @@
     $$('.scr', page).forEach(s => s.classList.toggle('on', s.id === id)); current = id;
     clearInk(); play.innerHTML = ''; $$('.note-c,.bit', page).forEach(n => n.remove());
     hud.style.display = 'none';
-    await A(leaf, [{ transform: 'perspective(1400px) rotateX(0)', filter: 'brightness(1)' }, { transform: 'perspective(1400px) rotateX(-95deg)', filter: 'brightness(.75)' }], 650, { ease: 'cubic-bezier(.5,0,.7,.4)' });
+    await A(leaf, [{ transform: 'perspective(1600px) rotateX(0)', filter: 'brightness(1)' }, { transform: 'perspective(1600px) rotateX(60deg) translateY(-2%)', filter: 'brightness(.92)', offset: .55 }, { transform: 'perspective(1600px) rotateX(92deg) translateY(-4%)', filter: 'brightness(.8)' }], 700, { ease: 'cubic-bezier(.45,0,.6,1)' });
     leaf.remove();
     await writeIn($('#' + id));
   }
@@ -347,10 +347,14 @@
       await A(el, fr, 1000, { ease: 'linear' });
     },
     // da una vuelta alrededor del dedo y vuelve
-    vuelta: async (el, px) => {
-      const h = homeRect(el), fr = [];
-      for (let i = 0; i <= 16; i++) { const t = i/16, a = t * Math.PI * 2, R = 110 * Math.sin(t * Math.PI); fr.push({ transform: `translate(${(px - h.cx) * .4 * Math.sin(t*Math.PI) + Math.cos(a) * R * .8}px,${Math.sin(a) * R * .6 - 20 * Math.sin(t*Math.PI)}px) rotate(${t*360}deg)` }); }
-      await A(el, fr, 1600, { ease: 'ease-in-out' });
+    vuelta: async (el, px, py) => {
+      const h = homeRect(el), dx = h.cx - px, dy = h.cy - py, m = Math.hypot(dx, dy) || 1, ux = dx/m, uy = dy/m, fr = [];
+      for (let i = 0; i <= 18; i++) {
+        const t = i/18, out = Math.sin(t * Math.PI), a = t * Math.PI * 2;
+        const x = clampX(h.x + ux * 170 * out + Math.cos(a) * 60 * out, h.w) - h.x, y = clampY(h.y + uy * 140 * out + Math.sin(a) * 50 * out, h.h) - h.y;
+        fr.push({ transform: `translate(${x}px,${y}px) rotate(${t*360}deg)` });
+      }
+      await A(el, fr, 1700, { ease: 'ease-in-out' });
     },
     // sube y se esconde entre los anillos del cuaderno
     anillos: async (el) => {
@@ -369,8 +373,20 @@
     },
   };
   const NEG_NAMES = Object.keys(NEG_FX);
-  let negBag = shuffle(NEG_NAMES);
-  const nextFx = () => { if (!negBag.length) negBag = shuffle(NEG_NAMES); return negBag.pop(); };
+  // al apuntarlo se escapa de verdad; las reacciones chicas quedan para cuando se mueve solo
+  const ESCAPES = ['vaYVuelve', 'desarma', 'atrasDelSi', 'alBorde', 'esquina', 'margen', 'anillos', 'punto', 'vuelta'];
+  const SOLO = ['seArrepiente', 'tiembla', 'chorrea', 'renglon'];
+  function escapeFor(el, px, py){
+    const h = homeRect(el), d0 = Math.hypot(h.cx - px, h.cy - py);
+    const si = $('#o-si'), qn = $(`#${current} .big, #${current} .mid`);
+    const T = {
+      atrasDelSi: si.closest('.scr.on') ? (r => [r.cx, r.cy])(rel(si.getBoundingClientRect())) : null,
+      esquina: [PW() - 30, PH() - 26], margen: [48, h.cy], anillos: [h.cx, 30],
+      punto: qn ? (r => [r.x + r.w, r.y + r.h - 20])(rel(qn.getBoundingClientRect())) : null,
+    };
+    const ok = ESCAPES.filter(n => n !== el._last && (!(n in T) || (T[n] && Math.hypot(T[n][0] - px, T[n][1] - py) > d0 + 80)));
+    return el._last = pick(ok.length ? ok : ['vaYVuelve', 'alBorde']);
+  }
   const QUIPS = ['jaja no', 'casi', 'ni ahí', 'más rápido', 'acá no hay nada', 'probá de nuevo', 'uy', 'lento'];
 
   async function negReact(el, px, py){
@@ -379,7 +395,7 @@
     vib(15);
     if (el._runs > 3) { await tachar(el); el._busy = false; return; }
     const r = homeRect(el); if (Math.random() < .5) comment(pick(QUIPS), r.x - 10, r.y - 30);
-    await NEG_FX[nextFx()](el, px, py);
+    await NEG_FX[escapeFor(el, px, py)](el, px, py);
     stopAnims(el); el.style.transform = ''; el.style.opacity = '';
     el._busy = false;
   }
@@ -388,7 +404,7 @@
     const r = homeRect(el);
     await draw(scribble(r, Math.max(5, Math.round(r.w / 9))), { width: 3, dur: 380 });
     if (el.dataset.pos) comment(el.dataset.pos, r.x + 2, r.y - 26, { stay: true, rot: -6, size: 24 });
-    score(50, r.cx, r.y);
+    tally(r.cx, r.y);
   }
 
   const near = (el, x, y, R) => { if (!el || !el.offsetParent) return false; const r = rel(el.getBoundingClientRect()); return Math.hypot(r.cx - x, r.cy - y) < R + r.w/2; };
@@ -404,7 +420,7 @@
     if (game.on) { if (gameTap(x, y)) game.ate = Date.now(); return; }
     if (e.target.closest(SAFE)) return;
     if (current === 's-pregunta' && !game.done && near($('#no-word'), x, y, 60)) { e.preventDefault(); return startGame(); }
-    proximity(x, y, 55);
+    proximity(x, y, 75);
   });
   let lastMove = 0;
   page.addEventListener('pointermove', e => {
@@ -414,7 +430,7 @@
     if (game.on) return gameMove(x, y, e.pointerType);
     if (e.pointerType === 'mouse' || e.buttons) {
       if (current === 's-pregunta' && !game.done && near($('#no-word'), x, y, 40)) return startGame();
-      proximity(x, y, 30);
+      proximity(x, y, e.pointerType === 'mouse' ? 70 : 60);
     }
   });
 
@@ -425,8 +441,9 @@
     const live = [...negs].filter(el => el.isConnected && !el._busy && !el._dead && el.offsetParent && el.closest('.scr.on'));
     const el = pick(live); if (!el) return;
     el._busy = true;
-    const ls = $$('.l', el), k = Math.floor(rnd(0, 3));
-    const fin = () => { stopAnims(el); el._busy = false; };
+    const ls = $$('.l', el), k = Math.floor(rnd(0, 4));
+    const fin = () => { stopAnims(el); el.style.transform = ''; el._busy = false; };
+    if (k === 3) { NEG_FX[pick(SOLO)](el, 0, 0).then(fin); return; }
     if (k === 0) Promise.all(ls.map((l, i) => A(l, [{ transform: 'none' }, { transform: 'translateY(-10px) rotate(-8deg)' }, { transform: 'none' }], 420, { delay: i * 70 }))).then(fin);
     else if (k === 1) A(el, [{ transform: 'none' }, { transform: 'translateX(14px) rotate(6deg)' }, { transform: 'translateX(-8px) rotate(-4deg)' }, { transform: 'none' }], 700).then(fin);
     else A(el, [{ transform: 'none' }, { transform: 'scale(.7,1.2)' }, { transform: 'scale(1.15,.9)' }, { transform: 'none' }], 500).then(fin);
@@ -458,16 +475,21 @@
 
   // ---------- 1. el juego: tachar todos los No ----------
   const game = { on: false, done: false, lvl: 0, pts: 0, tachados: 0, combo: 0, lastHit: 0, bodies: [], raf: 0, hp: 0 };
-  const hPts = $('#h-pts'), hLvl = $('#h-lvl'), hProg = $$('#h-prog span');
+  const hPts = $('#h-pts'), hLvl = $('#h-lvl'), hTime = $('#h-time');
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const secs = () => Math.round(((game.t1 || Date.now()) - game.t0) / 1000);
+  setInterval(() => { if (game.on) hTime.textContent = mmss(secs()); }, 500);
   const LEVELS = ['Va y vuelve', 'Escondidas', 'Se multiplica', 'El No jefe'];
   const TAUNTS = C.nos.length ? C.nos : ['jaja no', '¿me buscabas?', 'por acá', 'nop', 'casi', 'más rápido', 'atrapame', 'ni ahí'];
 
-  function score(n, x, y){
+  // cada No tachado cuenta; si tachás varios seguidos, te lo festeja
+  function tally(x, y){
     const now = Date.now();
     game.combo = now - game.lastHit < 900 ? game.combo + 1 : 1; game.lastHit = now;
-    const total = n * game.combo; game.pts += total;
-    hPts.textContent = game.pts + ' puntos';
-    comment(game.combo > 1 ? `+${total} combo x${game.combo}` : `+${total}`, x - 20, y - 34, { ms: 800, size: 18 });
+    game.tachados++;
+    hPts.textContent = game.tachados + (game.tachados === 1 ? ' tachado' : ' tachados');
+    hPts.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], 300);
+    comment(game.combo > 1 ? `¡${game.combo} seguidos!` : '¡tachado!', x - 30, y - 34, { ms: 800, size: 18 });
   }
   function body(txt, x, y, cls = ''){
     const el = document.createElement('div'); el.className = 'gno ' + cls; el.textContent = txt; play.append(el);
@@ -496,7 +518,7 @@
 
   function startGame(){
     if (game.on || game.done || said) return;
-    game.on = true; hud.style.display = 'flex';
+    game.on = true; game.t0 = Date.now(); hud.style.display = 'flex';
     const w = $('#no-word');
     game.home = rel(w.getBoundingClientRect());
     w.style.visibility = 'hidden';
@@ -531,7 +553,6 @@
     for (let i = 0; i < 5; i++) { const x = PW()/2 - 64 + i * 32, y = PH() * .38; draw(heartD(x, y, 10), { color: 'var(--red)', width: 2.4, dur: 200 }).then(p => { p.classList.add('hp'); p.dataset.i = i; }); }
   }
   function nextLevel(){
-    hProg[game.lvl - 1].classList.add('x');
     if (game.lvl < 4) setTimeout(() => level(game.lvl + 1), 700); else win();
   }
   // nivel 2: escondites
@@ -577,7 +598,7 @@
     const r = bRect(b);
     await draw(scribble(r, 8), { width: 3.4, dur: 340 });
     comment('sí', r.cx - 10, r.y - 30, { stay: true, size: 26, rot: -8 });
-    game.tachados++; score(100, r.cx, r.y);
+    tally(r.cx, r.y);
   }
   function dodge(b, x, y){
     if (Date.now() - (b.lastD || 0) < 380) return; b.lastD = Date.now();
@@ -603,7 +624,7 @@
     }
     if (L === 3) {
       const t = game.bodies.find(o => !o.dead && hitB(o, x, y, 14));
-      if (t) { t.dead = true; const r = bRect(t); draw(strike(r), { width: 3.2, dur: 160 }); draw(strike({ ...r, y: r.y - 4 }), { width: 3.2, dur: 160, delay: 90 }); game.tachados++; score(100, r.cx, r.y); vib(10); if (--game.left === 0) nextLevel(); return true; }
+      if (t) { t.dead = true; const r = bRect(t); draw(strike(r), { width: 3.2, dur: 160 }); draw(strike({ ...r, y: r.y - 4 }), { width: 3.2, dur: 160, delay: 90 }); tally(r.cx, r.y); vib(10); if (--game.left === 0) nextLevel(); return true; }
     }
     if (L === 4 && b && !b.dead && hitB(b, x, y, 10)) {
       game.hp--; vib(30);
@@ -613,7 +634,6 @@
       b.el.animate([{ filter: 'none' }, { filter: 'brightness(2.2)' }, { filter: 'none' }], 200);
       $$('.hp', ink).forEach(p => { if (+p.dataset.i === game.hp) p.style.stroke = '#c8c8c8'; });
       comment(pick(['¡auch!', 'eso dolió', 'no vale', 'pará', '¡ay!']), r.cx - 30, r.y - 34, { ms: 700 });
-      score(150, r.cx, r.y);
       if (game.hp <= 0) { b.dead = true; derretir(b); }
       return true;
     }
@@ -634,13 +654,13 @@
     }
     comment('me derrito…', r.cx - 50, r.y - 40, { ms: 1400 });
     await A(b.el, [{ transform: `translate(${r.x}px,${r.y}px)` }, { transform: `translate(${r.x}px,${r.y}px) scale(1.1,.7) skewX(-6deg)`, offset: .3 }, { transform: `translate(${r.x}px,${r.y + r.h*.6}px) scale(1.5,.08)` }], 1600, { ease: 'ease-in' });
-    game.tachados++; score(500, r.cx, r.y);
+    tally(r.cx, r.y);
     await A(g, [{ opacity: 1 }, { opacity: 0 }], 600);
     g.remove();
     nextLevel();
   }
   async function win(){
-    game.on = false; game.done = true; cancelAnimationFrame(game.raf); game.raf = 0;
+    game.t1 = Date.now(); game.on = false; game.done = true; cancelAnimationFrame(game.raf); game.raf = 0;
     clearInk(); play.innerHTML = '';
     await title('Ganaste. No quedó ni un No.');
     decirSi();
@@ -774,8 +794,8 @@
     const nombre = C.para ? ` (${C.para})` : '';
     $('#f-plan').textContent = 'Plan: ' + pick2.plan.toLowerCase();
     $('#f-dia').textContent = `Cuándo: ${pick2.dia}, ${pick2.hora}`;
-    $('#f-score').textContent = game.done ? `Noes tachados: ${game.tachados}. Puntaje: ${game.pts}.` : 'Dijiste que sí de una. Récord.';
-    const juego = game.done ? `\nTaché ${game.tachados} noes y saqué ${game.pts} puntos.` : '\nY dije que sí de una.';
+    $('#f-score').textContent = game.done ? `Tachaste los ${game.tachados} No en ${mmss(secs())}. Queda en actas.` : game.tachados ? `Tachaste ${game.tachados} No y te rendiste al sí.` : 'Dijiste que sí sin pensarlo. Récord.';
+    const juego = game.done ? `\nTaché los ${game.tachados} No en ${secs()} segundos.` : game.tachados ? `\nTaché ${game.tachados} No y me rendí al sí.` : '\nY dije que sí de una.';
     const msg = `¡Sí! 🙌 Salgo con vos${nombre}.\nPlan: ${pick2.plan}\nCuándo: ${pick2.dia}, ${pick2.hora}${juego}`;
     $('#wa').href = `https://wa.me/${C.wa}?text=${encodeURIComponent(msg)}`;
     flipTo('s-fin').then(setupSign);
